@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { instantNotFarFuture, loggableDateString } from "../../lib/dates.js";
+import { instantNotFarFuture, loggableDateString, localDateString } from "../../lib/dates.js";
 
 export const createLogSchema = z.object({
   body: z.object({
@@ -27,8 +27,12 @@ export const logIdParamSchema = z.object({
   params: z.object({ id: z.string().uuid() })
 });
 
+// Either a calendar day ("2026-11-30", used as-is) or an instant (turned into
+// the user's local day). A bare day must NOT be parsed as midnight UTC and then
+// shifted into the user's timezone, which lands on the wrong day for anyone
+// west of UTC.
 export const listLogsSchema = z.object({
   query: z.object({
-    date: z.coerce.date()
+    date: z.union([localDateString, z.coerce.date()])
   })
 });

@@ -1,8 +1,11 @@
 import express from "express";
 import cookieParser from "cookie-parser";
+import { sql } from "drizzle-orm";
 import { pinoHttp } from "pino-http";
 import { logger } from "./lib/logger.js";
-import { securityHeaders, corsMiddleware, requestId } from "./middleware/security.js";
+import { env } from "./config/env.js";
+import { db } from "./db/client.js";
+import { securityHeaders, corsMiddleware, requestId, noStore } from "./middleware/security.js";
 import { generalApiLimiter } from "./middleware/rateLimit.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
@@ -18,13 +21,7 @@ import { exportRouter } from "./modules/export/export.routes.js";
 import { accountRouter } from "./modules/account/account.routes.js";
 import { adminRouter } from "./modules/account/admin.routes.js";
 import { diaryRouter } from "./modules/diary/diary.routes.js";
-import { aiParseLimiter } from "./middleware/rateLimit.js";
-import { requireAuth } from "./middleware/auth.js";
-import { validate } from "./middleware/validate.js";
-import { asyncHandler } from "./utils/asyncHandler.js";
-import { parseRequestSchema, acceptParseSchema } from "./modules/ai/ai.schemas.js";
-import * as aiService from "./modules/ai/ai.service.js";
-import { Router } from "express";
+import { aiRouter } from "./modules/ai/ai.routes.js";
 
 function redactUrl(url: string | undefined): string | undefined {
   return url?.replace(/([?&]token=)[^&]*/gi, "$1[redacted]");
@@ -34,7 +31,7 @@ export function buildApp() {
   const app = express();
 
   app.disable("x-powered-by");
-  app.set("trust proxy", 1);
+  app.set("trust proxy", env.TRUST_PROXY);
 
   app.use(requestId);
   app.use(
@@ -43,24 +40,39 @@ export function buildApp() {
       // Use the same id the client sees in the x-request-id header, so a
       // user-reported id can be found in the logs.
       genReqId: (_req, res) => String(res.getHeader("x-request-id")),
-      // Keep one-time tokens that can travel in a query string out of logs.
       serializers: {
+        // Keep one-time tokens that can travel in a query string out of logs.
         req: (req: { url?: string; query?: Record<string, unknown> }) => ({
           ...req,
           url: redactUrl(req.url),
           query: req.query && "token" in req.query ? { ...req.query, token: "[redacted]" } : req.query
-        })
+        }),
+        // Response headers carry the refresh-token cookie; log the status only.
+        res: (res: { statusCode?: number }) => ({ statusCode: res.statusCode })
       },
-      autoLogging: { ignore: (req) => req.url === "/health" }
+      autoLogging: { ignore: (req) => req.url === "/health" || req.url === "/ready" }
     })
   );
   app.use(securityHeaders);
   app.use(corsMiddleware);
+  app.use(noStore);
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
-  app.use(generalApiLimiter);
 
+  // Liveness and readiness are registered before the rate limiter so that a
+  // load balancer probing them can never be throttled.
   app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
+  app.get("/ready", async (_req, res) => {
+    try {
+      await db.execute(sql`select 1`);
+      res.status(200).json({ status: "ready" });
+    } catch (err) {
+      logger.error({ err }, "readiness check failed");
+      res.status(503).json({ status: "unavailable" });
+    }
+  });
+
+  app.use(generalApiLimiter);
 
   app.use("/auth", authRouter);
   app.use("/users", profileRouter);
@@ -73,26 +85,6 @@ export function buildApp() {
   app.use("/export", exportRouter);
   app.use("/account", accountRouter);
   app.use("/admin", adminRouter);
-
-  const aiRouter = Router();
-  aiRouter.use(requireAuth);
-  aiRouter.post(
-    "/parse",
-    aiParseLimiter,
-    validate(parseRequestSchema),
-    asyncHandler(async (req, res) => {
-      const result = await aiService.requestParse(req.user!.id, req.body.rawText);
-      res.status(201).json(result);
-    })
-  );
-  aiRouter.post(
-    "/parse/:id/accept",
-    validate(acceptParseSchema),
-    asyncHandler(async (req, res) => {
-      const logs = await aiService.acceptParse(req.user!.id, req.params.id, req.body.items);
-      res.status(201).json(logs);
-    })
-  );
   app.use("/ai", aiRouter);
 
   app.use(notFound);

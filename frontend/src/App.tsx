@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./lib/auth";
 import { AppShell } from "./components/AppShell";
@@ -6,15 +7,18 @@ import { Register } from "./pages/Register";
 import { ForgotPassword } from "./pages/ForgotPassword";
 import { ResetPassword } from "./pages/ResetPassword";
 import { VerifyEmail } from "./pages/VerifyEmail";
+import { NotFound } from "./pages/NotFound";
+const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
+const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Privacy })));
 import { Dashboard } from "./pages/Dashboard";
-import { Foods } from "./pages/Foods";
-import { Recipes } from "./pages/Recipes";
-import { RecipeDetail } from "./pages/RecipeDetail";
-import { Weight } from "./pages/Weight";
-import { Progress } from "./pages/Progress";
-import { Settings } from "./pages/Settings";
-import { QuickAdd } from "./pages/QuickAdd";
-import { Setup } from "./pages/Setup";
+const Foods = lazy(() => import("./pages/Foods").then((m) => ({ default: m.Foods })));
+const Recipes = lazy(() => import("./pages/Recipes").then((m) => ({ default: m.Recipes })));
+const RecipeDetail = lazy(() => import("./pages/RecipeDetail").then((m) => ({ default: m.RecipeDetail })));
+const Weight = lazy(() => import("./pages/Weight").then((m) => ({ default: m.Weight })));
+const Progress = lazy(() => import("./pages/Progress").then((m) => ({ default: m.Progress })));
+const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
+const QuickAdd = lazy(() => import("./pages/QuickAdd").then((m) => ({ default: m.QuickAdd })));
+const Setup = lazy(() => import("./pages/Setup").then((m) => ({ default: m.Setup })));
 
 function ProtectedRoutes() {
   const { status } = useAuth();
@@ -26,19 +30,22 @@ function ProtectedRoutes() {
   }
   if (status === "guest") return <Navigate to="/login" replace />;
 
-  return (
-    <AppShell />
-  );
+  return <AppShell />;
 }
+
+const loading = <div className="flex min-h-[40vh] items-center justify-center text-sm text-ink-soft">Loading…</div>;
 
 export default function App() {
   return (
+    <Suspense fallback={loading}>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route element={<ProtectedRoutes />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/foods" element={<Foods />} />
@@ -50,7 +57,8 @@ export default function App() {
         <Route path="/quick-add" element={<QuickAdd />} />
         <Route path="/setup" element={<Setup />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
   );
 }

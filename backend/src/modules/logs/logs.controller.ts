@@ -20,7 +20,7 @@ export const deleteLog = asyncHandler(async (req, res) => {
 });
 
 export const listLogsForDate = asyncHandler(async (req, res) => {
-  const { date } = req.query as unknown as { date: Date };
+  const { date } = req.query as unknown as { date: string | Date };
   const [profile] = await db.select().from(profiles).where(eq(profiles.userId, req.user!.id)).limit(1);
   const logs = await service.listLogsForDate(req.user!.id, date, profile?.timezone ?? "UTC");
   res.status(200).json(logs);

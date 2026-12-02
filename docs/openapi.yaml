@@ -64,10 +64,18 @@ components:
 paths:
   /health:
     get:
-      summary: Liveness check
+      summary: Liveness check (not rate limited)
       security: []
       responses:
         "200": { description: OK }
+
+  /ready:
+    get:
+      summary: Readiness check (verifies the database connection)
+      security: []
+      responses:
+        "200": { description: Ready }
+        "503": { description: Database unavailable }
 
   /auth/register:
     post:
@@ -280,12 +288,15 @@ paths:
 
   /logs:
     get:
-      summary: List your food logs for a given date (in your profile timezone)
+      summary: List your food logs for a given day
+      description: >
+        Pass a calendar day (YYYY-MM-DD, used as written) or a date-time
+        (converted to the day it falls on in your profile timezone).
       parameters:
         - in: query
           name: date
           required: true
-          schema: { type: string, format: date-time }
+          schema: { type: string, example: "2026-11-30" }
       responses:
         "200":
           description: Logs for that day

@@ -8,11 +8,13 @@ export function MealSection({
   meal,
   entries,
   onAdd,
-  onRemove
+  onRemove,
+  canAdd = true
 }: {
   meal: MealType;
   entries: DiaryEntry[];
   onAdd: (meal: MealType) => void;
+  canAdd?: boolean;
   onRemove: (entry: DiaryEntry) => void;
 }) {
   const subtotal = entries.reduce((sum, e) => sum + e.calories, 0);
@@ -24,13 +26,15 @@ export function MealSection({
           <p className={`text-sm ${entries.length === 0 ? "text-ink-soft" : "font-bold"}`}>
             {entries.length === 0 ? "Nothing yet" : `${kcal(subtotal)} kcal`}
           </p>
-          <button
-            onClick={() => onAdd(meal)}
-            aria-label={`Add to ${MEAL_LABELS[meal]}`}
-            className="flex h-9 w-9 items-center justify-center border-2 border-ink hover:bg-mark"
-          >
-            <Icon name="plus" size={18} />
-          </button>
+          {canAdd && (
+            <button
+              onClick={() => onAdd(meal)}
+              aria-label={`Add to ${MEAL_LABELS[meal]}`}
+              className="flex h-9 w-9 items-center justify-center border-2 border-ink hover:bg-mark"
+            >
+              <Icon name="plus" size={18} />
+            </button>
+          )}
         </div>
       </header>
       {entries.length > 0 && (

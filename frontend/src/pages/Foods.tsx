@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ApiError } from "../lib/api";
-import { useCreateFood, useFoodSearch } from "../lib/queries";
+import { useCreateFood, useDeleteFood, useFoodSearch, useUpdateFood } from "../lib/queries";
+import type { Food } from "../lib/types";
 import { Button, EmptyState, ErrorText, Field, Input, PageHeader, Panel, Select } from "../components/ui";
 import { ListSkeleton } from "../components/Skeleton";
 import { useToast } from "../lib/toast";
@@ -12,6 +13,9 @@ export function Foods() {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [showCreate, setShowCreate] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const deleteFood = useDeleteFood();
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const foodsQuery = useFoodSearch(debouncedQuery);
@@ -35,11 +39,12 @@ export function Foods() {
 
       {showCreate && (
         <div className="mb-6">
-          <CreateFoodForm
-            onCreated={() => {
+          <FoodForm
+            onDone={() => {
               setShowCreate(false);
               push("success", "Food created.");
             }}
+            onCancel={() => setShowCreate(false)}
           />
         </div>
       )}
@@ -50,37 +55,93 @@ export function Foods() {
         <EmptyState title="No foods found" body="Try a different search, or create your own food." />
       ) : (
         <div className="divide-y divide-line rounded-sm border border-line bg-white">
-          {foods.map((food) => (
-            <div key={food.id} className="flex items-center justify-between px-4 py-3">
-              <div>
-                <p className="text-sm font-medium text-ink">{food.name}</p>
-                <p className="text-xs text-ink-soft">
-                  {Number(food.servingSize)}
-                  {food.servingUnit.toLowerCase()} · P{Number(food.proteinG)}g · C{Number(food.carbG)}g · F
-                  {Number(food.fatG)}g
-                </p>
+          {foods.map((food) =>
+            editingId === food.id ? (
+              <div key={food.id} className="p-4">
+                <FoodForm
+                  food={food}
+                  onDone={() => {
+                    setEditingId(null);
+                    push("success", "Food updated.");
+                  }}
+                  onCancel={() => setEditingId(null)}
+                />
               </div>
-              <span className="text-sm text-ink">{Number(food.calories)} kcal</span>
-            </div>
-          ))}
+            ) : (
+              <div key={food.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {food.name}
+                    {food.brand ? <span className="font-normal text-ink-soft"> · {food.brand}</span> : null}
+                  </p>
+                  <p className="text-xs text-ink-soft">
+                    {Number(food.servingSize)}
+                    {food.servingUnit.toLowerCase()} · P{Number(food.proteinG)}g · C{Number(food.carbG)}g · F
+                    {Number(food.fatG)}g
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="text-sm text-ink">{Number(food.calories)} kcal</span>
+                  {/* Only foods you created can be changed; shared ones are read-only. */}
+                  {food.ownerId !== null &&
+                    (confirmingId === food.id ? (
+                      <span className="flex items-center gap-2 text-xs">
+                        <button
+                          className="font-bold text-alert hover:underline"
+                          disabled={deleteFood.isPending}
+                          onClick={() =>
+                            deleteFood.mutate(food.id, {
+                              onSuccess: () => {
+                                setConfirmingId(null);
+                                push("success", "Food deleted. Past diary entries are unchanged.");
+                              },
+                              onError: (err) => {
+                                setConfirmingId(null);
+                                push("error", err instanceof ApiError ? err.message : "Could not delete that food");
+                              }
+                            })
+                          }
+                        >
+                          Confirm delete
+                        </button>
+                        <button className="text-ink-soft hover:underline" onClick={() => setConfirmingId(null)}>
+                          Cancel
+                        </button>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-3 text-xs font-medium">
+                        <button className="text-ink hover:underline" aria-label={`Edit ${food.name}`} onClick={() => setEditingId(food.id)}>
+                          Edit
+                        </button>
+                        <button className="text-alert hover:underline" aria-label={`Delete ${food.name}`} onClick={() => setConfirmingId(food.id)}>
+                          Delete
+                        </button>
+                      </span>
+                    ))}
+                </div>
+              </div>
+            )
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function CreateFoodForm({ onCreated }: { onCreated: () => void }) {
+function FoodForm({ food, onDone, onCancel }: { food?: Food; onDone: () => void; onCancel: () => void }) {
   const [form, setForm] = useState({
-    name: "",
-    servingSize: "100",
-    servingUnit: "G",
-    calories: "",
-    proteinG: "0",
-    carbG: "0",
-    fatG: "0"
+    name: food?.name ?? "",
+    servingSize: food ? String(Number(food.servingSize)) : "100",
+    servingUnit: food?.servingUnit ?? "G",
+    calories: food ? String(Number(food.calories)) : "",
+    proteinG: food ? String(Number(food.proteinG)) : "0",
+    carbG: food ? String(Number(food.carbG)) : "0",
+    fatG: food ? String(Number(food.fatG)) : "0"
   });
   const [error, setError] = useState("");
   const createFood = useCreateFood();
+  const updateFood = useUpdateFood();
+  const saving = createFood.isPending || updateFood.isPending;
 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -89,21 +150,21 @@ function CreateFoodForm({ onCreated }: { onCreated: () => void }) {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    createFood.mutate(
-      {
-        name: form.name,
-        servingSize: Number(form.servingSize),
-        servingUnit: form.servingUnit,
-        calories: Number(form.calories),
-        proteinG: Number(form.proteinG),
-        carbG: Number(form.carbG),
-        fatG: Number(form.fatG)
-      },
-      {
-        onSuccess: () => onCreated(),
-        onError: (err) => setError(err instanceof ApiError ? err.message : "Could not create food")
-      }
-    );
+    const payload = {
+      name: form.name.trim(),
+      servingSize: Number(form.servingSize),
+      servingUnit: form.servingUnit,
+      calories: Number(form.calories),
+      proteinG: Number(form.proteinG),
+      carbG: Number(form.carbG),
+      fatG: Number(form.fatG)
+    };
+    const callbacks = {
+      onSuccess: () => onDone(),
+      onError: (err: unknown) => setError(err instanceof ApiError ? err.message : "Could not save food")
+    };
+    if (food) updateFood.mutate({ id: food.id, ...payload }, callbacks);
+    else createFood.mutate(payload, callbacks);
   }
 
   return (
@@ -111,7 +172,7 @@ function CreateFoodForm({ onCreated }: { onCreated: () => void }) {
       <form onSubmit={submit} className="flex flex-col gap-4">
         <ErrorText>{error}</ErrorText>
         <Field label="Name">
-          <Input required value={form.name} onChange={(e) => set("name", e.target.value)} />
+          <Input required maxLength={200} value={form.name} onChange={(e) => set("name", e.target.value)} />
         </Field>
         <div className="flex gap-4">
           <Field label="Serving size">
@@ -148,9 +209,16 @@ function CreateFoodForm({ onCreated }: { onCreated: () => void }) {
             <Input type="number" step="0.1" min="0" value={form.fatG} onChange={(e) => set("fatG", e.target.value)} />
           </Field>
         </div>
-        <Button type="submit" disabled={createFood.isPending}>
-          {createFood.isPending ? "Creating…" : "Create food"}
-        </Button>
+        <div className="flex gap-3">
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving…" : food ? "Save changes" : "Create food"}
+          </Button>
+          {food && (
+            <Button type="button" variant="secondary" onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
+        </div>
       </form>
     </Panel>
   );

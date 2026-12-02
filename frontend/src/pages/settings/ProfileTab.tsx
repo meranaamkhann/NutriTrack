@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError } from "../../lib/api";
-import { detectTimezone } from "../../lib/dates";
+import { detectTimezone, todayString } from "../../lib/dates";
 import { useProfile, useRecalculateGoals, useSaveProfile, type ProfileUpdateInput } from "../../lib/queries";
 import { useToast } from "../../lib/toast";
 import type { ActivityLevel, GoalType, Profile, Sex, UnitPref } from "../../lib/types";
@@ -34,6 +34,7 @@ export function ProfileTab() {
 
   // The form edits a local copy so typing never fights the cached server data.
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- one-time copy of fetched data into an editable draft
     if (query.data) setDraft(query.data);
   }, [query.data]);
 
@@ -100,7 +101,7 @@ export function ProfileTab() {
             </Select>
           </Field>
           <Field label="Date of birth">
-            <Input type="date" max={new Date().toISOString().slice(0, 10)} value={draft.dateOfBirth?.slice(0, 10) ?? ""} onChange={(e) => set("dateOfBirth", e.target.value)} />
+            <Input type="date" max={todayString()} value={draft.dateOfBirth?.slice(0, 10) ?? ""} onChange={(e) => set("dateOfBirth", e.target.value)} />
           </Field>
           <Field label="Sex (for the calorie formula)">
             <Select value={draft.sexForCalc ?? ""} onChange={(e) => set("sexForCalc", e.target.value as Sex)}>

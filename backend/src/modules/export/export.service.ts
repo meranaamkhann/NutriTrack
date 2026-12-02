@@ -99,15 +99,22 @@ export async function createExport(userId: string, format: ExportFormat) {
   const fileName = `${job.id}.${format === "JSON" ? "json" : "csv"}`;
   const filePath = path.join(dir, fileName);
   const content = format === "JSON" ? JSON.stringify(data, null, 2) : toCsv(data);
-  await writeFile(filePath, content, "utf8");
 
   const token = generateOpaqueToken();
   const expiresAt = new Date(Date.now() + env.EXPORT_TOKEN_TTL_MINUTES * 60 * 1000);
 
-  await db
-    .update(exportJobs)
-    .set({ status: "READY", filePath, downloadTokenHash: hashToken(token), expiresAt })
-    .where(eq(exportJobs.id, job.id));
+  try {
+    await writeFile(filePath, content, "utf8");
+    await db
+      .update(exportJobs)
+      .set({ status: "READY", filePath, downloadTokenHash: hashToken(token), expiresAt })
+      .where(eq(exportJobs.id, job.id));
+  } catch (err) {
+    // Don't leave a PENDING job or a half-written file behind.
+    await rm(filePath, { force: true }).catch(() => undefined);
+    await db.update(exportJobs).set({ status: "FAILED" }).where(eq(exportJobs.id, job.id)).catch(() => undefined);
+    throw err;
+  }
 
   return { jobId: job.id, token, expiresAt, format };
 }
@@ -126,7 +133,13 @@ export async function downloadExport(userId: string, jobId: string, presentedTok
     throw new AppError("FORBIDDEN", "Invalid download token");
   }
 
-  const content = await readFile(job.filePath);
+  let content: Buffer;
+  try {
+    content = await readFile(job.filePath);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") throw new AppError("NOT_FOUND", "Export not available");
+    throw err;
+  }
   return { content, format: job.format };
 }
 

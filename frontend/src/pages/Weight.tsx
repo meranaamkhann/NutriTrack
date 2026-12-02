@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../lib/api";
+import { formatShortDate, todayString } from "../lib/dates";
 import { useToast } from "../lib/toast";
 import { useProfile, useUpsertWeight, useDeleteWeight, useWeights, qk } from "../lib/queries";
 import type { Weight as WeightEntry } from "../lib/types";
@@ -21,7 +22,7 @@ export function Weight() {
   const deleteWeight = useDeleteWeight();
 
   const [weightInput, setWeightInput] = useState("");
-  const [recordedAt, setRecordedAt] = useState(() => new Date().toISOString().slice(0, 10));
+  const [recordedAt, setRecordedAt] = useState(() => todayString());
   const [error, setError] = useState("");
 
   function submit(e: React.FormEvent) {
@@ -60,7 +61,7 @@ export function Weight() {
       <PageHeader title="Weight" subtitle="One entry per day. Editing your current weight never changes past entries." />
 
       <Panel className="mb-6">
-        <form onSubmit={submit} className="flex items-end gap-4">
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-4">
           <Field label={`Weight (${unitLabel})`}>
             <Input
               type="number"
@@ -73,7 +74,7 @@ export function Weight() {
             />
           </Field>
           <Field label="Date">
-            <Input type="date" required value={recordedAt} onChange={(e) => setRecordedAt(e.target.value)} />
+            <Input type="date" required max={todayString()} min="2000-01-01" value={recordedAt} onChange={(e) => setRecordedAt(e.target.value)} />
           </Field>
           <Button type="submit" disabled={upsertWeight.isPending}>
             {upsertWeight.isPending ? "Saving…" : "Save"}
@@ -101,13 +102,14 @@ export function Weight() {
         <div className="divide-y divide-line rounded-sm border border-line bg-white">
           {entries.map((entry) => (
             <div key={entry.id} className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-ink">{new Date(entry.recordedAt).toLocaleDateString()}</span>
+              <span className="text-sm text-ink">{formatShortDate(entry.recordedAt)}</span>
               <div className="flex items-center gap-3">
                 <span className="text-sm font-medium text-ink">
                   {kgToDisplay(Number(entry.weightKg), unitPref)} {unitLabel}
                 </span>
                 <button
                   onClick={() => remove(entry.id)}
+                  aria-label={`Remove weight entry from ${formatShortDate(entry.recordedAt)}`}
                   className="text-xs font-medium text-alert hover:underline"
                 >
                   Remove

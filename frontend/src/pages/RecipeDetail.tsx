@@ -5,6 +5,7 @@ import { ApiError } from "../lib/api";
 import { useDeleteRecipe, useLogRecipe, useRecipe, useUpdateRecipe } from "../lib/queries";
 import type { Food, MealType, RecipeDetail as RecipeDetailData } from "../lib/types";
 import { Button, ErrorText, Field, PageHeader, Panel, Select, Input } from "../components/ui";
+import { EmptyState } from "../components/ui";
 import { PanelSkeleton } from "../components/Skeleton";
 import { useToast } from "../lib/toast";
 
@@ -18,6 +19,7 @@ export function RecipeDetail() {
   const [meal, setMeal] = useState<MealType>("LUNCH");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const recipeQuery = useRecipe(id);
   const logRecipe = useLogRecipe(id ?? "");
@@ -37,9 +39,18 @@ export function RecipeDetail() {
 
   function removeRecipe() {
     if (!id) return;
-    deleteRecipe.mutate(id, { onSuccess: () => navigate("/recipes") });
+    deleteRecipe.mutate(id, {
+      onSuccess: () => navigate("/recipes"),
+      onError: (err) => {
+        setConfirmingDelete(false);
+        setError(err instanceof ApiError ? err.message : "Could not delete this recipe");
+      }
+    });
   }
 
+  if (recipeQuery.isError) {
+    return <EmptyState title="Recipe not found" body="It may have been deleted. Go back to Recipes to pick another." />;
+  }
   if (recipeQuery.isLoading || !recipeQuery.data) return <PanelSkeleton />;
   const detail = recipeQuery.data;
 
@@ -125,9 +136,20 @@ export function RecipeDetail() {
         <Button variant="secondary" onClick={() => setEditing(true)}>
           Edit recipe
         </Button>
-        <Button variant="danger" onClick={removeRecipe} disabled={deleteRecipe.isPending}>
-          {deleteRecipe.isPending ? "Deleting…" : "Delete recipe"}
-        </Button>
+        {confirmingDelete ? (
+          <>
+            <Button variant="danger" onClick={removeRecipe} disabled={deleteRecipe.isPending}>
+              {deleteRecipe.isPending ? "Deleting…" : "Yes, delete it"}
+            </Button>
+            <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>
+              Keep it
+            </Button>
+          </>
+        ) : (
+          <Button variant="danger" onClick={() => setConfirmingDelete(true)}>
+            Delete recipe
+          </Button>
+        )}
       </div>
     </div>
   );

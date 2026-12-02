@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { useAccount, useProfile } from "../lib/queries";
 import { Icon, LogoMark, type IconName } from "./icons";
@@ -36,6 +36,9 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <header className="border-b-[6px] border-ink bg-white">
         <div className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3 md:px-8">
           <div className="flex items-center gap-2.5">
@@ -61,8 +64,13 @@ export function AppShell() {
       </header>
 
       <VerifyBanner />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-12 md:pt-10">
+      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-12 md:pt-10">
         <Outlet />
+        <p className="mt-12 text-center text-xs text-ink-soft">
+          Estimates only. Not medical advice. ·{" "}
+          <Link to="/terms" className="underline underline-offset-4">Terms</Link> ·{" "}
+          <Link to="/privacy" className="underline underline-offset-4">Privacy</Link>
+        </p>
       </main>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 flex border-t-4 border-ink bg-white md:hidden">

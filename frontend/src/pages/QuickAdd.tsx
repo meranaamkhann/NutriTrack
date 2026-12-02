@@ -29,11 +29,18 @@ export function QuickAdd() {
     parseMutation.mutate(text, {
       onSuccess: (res) => {
         setRequestId(res.requestId);
-        setItems(res.items.map((it) => ({ ...it, loggedAt: loggedAtFor(todayString()), loggedDate: todayString() })));
+        // The diary has no "add to Other", so anything the model files there
+        // starts as a snack the person can change in review.
+        setItems(
+          res.items.map((it) => ({
+            ...it,
+            meal: it.meal === "CUSTOM" ? "SNACK" : it.meal,
+            loggedAt: loggedAtFor(todayString()),
+            loggedDate: todayString()
+          }))
+        );
         if (res.items.length === 0) {
-          setError(
-            "Nothing recognized. This preview build doesn't have a live model connected yet — try adding foods directly instead."
-          );
+          setError("We couldn't find any foods in that. Try listing them with amounts, like “2 eggs and 150 g rice”.");
         }
       },
       onError: (err) => setError(err instanceof ApiError ? err.message : "Could not parse that")
@@ -44,9 +51,20 @@ export function QuickAdd() {
     setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
   }
 
+  function removeItem(i: number) {
+    setItems((prev) => prev.filter((_, idx) => idx !== i));
+  }
+
   function accept() {
     if (!requestId) return;
     setError("");
+    const bad = items.find(
+      (it) => !it.name.trim() || !(it.quantity > 0) || !(it.estimatedCalories >= 0) || it.estimatedCalories > 10000
+    );
+    if (bad) {
+      setError("Check each item: it needs a name, a quantity above zero, and calories between 0 and 10,000.");
+      return;
+    }
     acceptMutation.mutate(items, {
       // The mutation hook already invalidates the logs query cache on
       // success, so Today reflects these as soon as it's visited — without
@@ -87,6 +105,16 @@ export function QuickAdd() {
           </h2>
           {items.map((item, i) => (
             <Panel key={i}>
+              <div className="mb-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => removeItem(i)}
+                  aria-label={`Remove ${item.name || "item"}`}
+                  className="text-xs font-medium text-alert hover:underline"
+                >
+                  Remove
+                </button>
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 <Field label="Food name">
                   <Input value={item.name} onChange={(e) => updateItem(i, { name: e.target.value })} />
@@ -115,10 +143,19 @@ export function QuickAdd() {
                     onChange={(e) => updateItem(i, { estimatedCalories: Number(e.target.value) })}
                   />
                 </Field>
+                <Field label="Protein (g)">
+                  <Input type="number" step="0.1" min="0" value={item.estimatedProteinG} onChange={(e) => updateItem(i, { estimatedProteinG: Number(e.target.value) })} />
+                </Field>
+                <Field label="Carbs (g)">
+                  <Input type="number" step="0.1" min="0" value={item.estimatedCarbG} onChange={(e) => updateItem(i, { estimatedCarbG: Number(e.target.value) })} />
+                </Field>
+                <Field label="Fat (g)">
+                  <Input type="number" step="0.1" min="0" value={item.estimatedFatG} onChange={(e) => updateItem(i, { estimatedFatG: Number(e.target.value) })} />
+                </Field>
               </div>
             </Panel>
           ))}
-          <Button onClick={accept} disabled={acceptMutation.isPending}>
+          <Button onClick={accept} disabled={acceptMutation.isPending || items.length === 0}>
             {acceptMutation.isPending ? "Saving…" : `Save ${items.length} item${items.length > 1 ? "s" : ""} to today`}
           </Button>
         </div>

@@ -1,8 +1,8 @@
 import argon2 from "argon2";
 import { randomUUID } from "node:crypto";
-import { eq, and, isNull, gt, sql } from "drizzle-orm";
+import { eq, and, isNull, gt, lt, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { users, refreshTokens, verificationTokens } from "../../db/schema.js";
+import { users, refreshTokens, verificationTokens, aiParseRequests } from "../../db/schema.js";
 import { AppError } from "../../utils/AppError.js";
 import { generateOpaqueToken, hashToken } from "../../lib/crypto.js";
 import { signAccessToken } from "../../lib/jwt.js";
@@ -13,6 +13,7 @@ import {
   accountAlreadyExistsEmail
 } from "../../lib/mailer.js";
 import { env } from "../../config/env.js";
+import { isUniqueViolation } from "../../lib/dbErrors.js";
 
 export const MAX_FAILED_LOGINS = 5;
 export const LOCKOUT_MINUTES = 15;
@@ -22,12 +23,6 @@ export const LOCKOUT_MINUTES = 15;
 // recently, while its session still has a live successor, is treated as that
 // harmless race instead of as theft.
 export const REFRESH_REUSE_GRACE_MS = 10_000;
-
-const UNIQUE_VIOLATION = "23505";
-function isUniqueViolation(err: unknown): boolean {
-  const e = err as { code?: string; cause?: { code?: string } } | null;
-  return e?.code === UNIQUE_VIOLATION || e?.cause?.code === UNIQUE_VIOLATION;
-}
 
 const ARGON2_OPTS = { type: argon2.argon2id, memoryCost: env.ARGON2_MEMORY_COST_KB, timeCost: env.ARGON2_TIME_COST, parallelism: 1 };
 
@@ -281,6 +276,9 @@ export async function requestPasswordReset(email: string): Promise<void> {
     return;
   }
 
+  // Only the newest reset link should work, so an older email that is still
+  // sitting in someone's inbox can't be used later.
+  await invalidateOutstandingTokens(db, user.id, "PASSWORD_RESET");
   const token = await createVerificationToken(db, user.id, "PASSWORD_RESET", 60 * 60 * 1000);
   sendEmailInBackground({ to: user.email, ...passwordResetEmail(token) }, "password reset email");
 }
@@ -319,3 +317,12 @@ export async function verifyCurrentPassword(userId: string, password: string): P
   return argon2.verify(user.passwordHash, password);
 }
 
+
+// Housekeeping: expired sessions and one-time links serve no purpose and would
+// otherwise grow forever. AI request text is personal data, so it is not kept
+// beyond 30 days.
+export async function deleteExpiredAuthRecords(now: Date = new Date()): Promise<void> {
+  await db.delete(refreshTokens).where(lt(refreshTokens.expiresAt, now));
+  await db.delete(verificationTokens).where(lt(verificationTokens.expiresAt, new Date(now.getTime() - DAY_MS)));
+  await db.delete(aiParseRequests).where(lt(aiParseRequests.createdAt, new Date(now.getTime() - 30 * DAY_MS)));
+}

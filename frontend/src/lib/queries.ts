@@ -51,8 +51,8 @@ export const useRecipes = () => useQuery({ queryKey: qk.recipes, queryFn: () => 
 export const useRecipe = (id: string | undefined) =>
   useQuery({ queryKey: qk.recipe(id ?? ""), queryFn: () => api.get<RecipeDetail>(`/recipes/${id}`), enabled: Boolean(id) });
 export const useWeights = () => useQuery({ queryKey: qk.weights, queryFn: () => api.get<Weight[]>("/weights", { limit: 60 }) });
-export const useProgress = (from: string, to: string) =>
-  useQuery({ queryKey: qk.progress(from, to), queryFn: () => api.get<DailyProgress>("/progress", { from, to }) });
+export const useProgress = (from: string, to: string, enabled = true) =>
+  useQuery({ queryKey: qk.progress(from, to), queryFn: () => api.get<DailyProgress>("/progress", { from, to }), enabled });
 
 // ---- diary mutations -------------------------------------------------
 
@@ -203,6 +203,26 @@ export function useCreateFood() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: Record<string, unknown>) => api.post<Food>("/foods", input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["foods"] })
+  });
+}
+
+export function useUpdateFood() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...input }: { id: string } & Record<string, unknown>) => api.put<Food>(`/foods/${id}`, input),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["foods"] });
+      // Recipe totals are computed from the foods inside them.
+      qc.invalidateQueries({ queryKey: qk.recipes });
+    }
+  });
+}
+
+export function useDeleteFood() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/foods/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["foods"] })
   });
 }

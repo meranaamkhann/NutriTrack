@@ -5,7 +5,7 @@ import { AppError } from "../../utils/AppError.js";
 import { localDateInTimezone } from "../../lib/timezone.js";
 import { parseLocalDate } from "../../lib/dates.js";
 import { buildAiProvider, parseAndValidate } from "./ai.provider.js";
-import { env } from "../../config/env.js";
+import { env, isProd } from "../../config/env.js";
 
 type MealType = (typeof foodLogs.$inferSelect)["meal"];
 type ServingUnit = (typeof foods.$inferSelect)["servingUnit"];
@@ -13,6 +13,12 @@ type ServingUnit = (typeof foods.$inferSelect)["servingUnit"];
 const provider = buildAiProvider();
 
 export async function requestParse(userId: string, rawText: string) {
+  // The stub provider exists so development works without a key. In production
+  // a missing key should say so, not pretend the user's meal had no food in it.
+  if (isProd && !env.ANTHROPIC_API_KEY) {
+    throw new AppError("UNAVAILABLE", "Quick add isn't available right now. You can still add foods directly.");
+  }
+
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const [{ value: countToday }] = await db
     .select({ value: count() })

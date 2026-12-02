@@ -115,7 +115,12 @@ export async function changePassword(
   }
 
   const passwordHash = await hashPassword(newPassword);
-  const [user] = await db.update(users).set({ passwordHash }).where(eq(users.id, userId)).returning({ email: users.email });
+  const user = await db.transaction(async (tx) => {
+    const [updated] = await tx.update(users).set({ passwordHash }).where(eq(users.id, userId)).returning({ email: users.email });
+    // A reset link requested before the change must not outlive it.
+    await invalidateOutstandingTokens(tx, userId, "PASSWORD_RESET");
+    return updated;
+  });
 
   // A password change should end every OTHER login, so anyone who had the
   // old password (or a stolen session) is kicked out. This device stays in.

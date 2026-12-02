@@ -21,6 +21,21 @@ Findings come from running the system (real Postgres, real server) and reproduci
 | Low | `%` and `_` in food search acted as wildcards | Escaped |
 | Info | Log request id did not match the `x-request-id` header | Same id; graceful-shutdown timeout and unhandled-rejection logging added |
 
+## Launch-readiness review
+
+| Severity | Finding | Status |
+|---|---|---|
+| High | Login and refresh wrote the live refresh-token cookie to the logs (pino-http logged response headers) | Response headers are no longer logged; `set-cookie` is also redacted; regression test |
+| High | Refresh cookie was scoped to `/auth` but the browser reaches the API under `/api`, so it was never sent back | Path is configurable, default `/api/auth`; verified through nginx |
+| High | A real `JWT_ACCESS_SECRET` was committed in `.env` (present in git history) | File removed from the deliverable. **Rotate the secret and purge history.** |
+| Medium | React Query cache survived logout, so the next user could see the previous diary | Cache cleared on login, logout and session expiry |
+| Medium | `NODE_ENV` defaulted to development, which returns one-time tokens in API responses | Defaults to production; production validates secret and SMTP at boot |
+| Medium | Known-vulnerable Express, qs, proxy-addr, drizzle-orm | Updated. `zod` (3.x) still has a memory-exhaustion advisory fixed only in 4.x; mitigated by the 100 kB body limit |
+| Low | Unique-violation detection broke under newer Drizzle (wrapped errors) | One shared helper |
+| Low | Old password-reset links stayed valid after a newer request or a password change | Voided |
+| Low | Admin verify returned 200 for a missing food and logged an audit entry | 404, change and audit entry in one transaction |
+| Low | Under-13 / implausible dates of birth accepted outside setup | Enforced on every route |
+
 ## Controls that were already in place
 
 Argon2id hashing; hashed opaque tokens; HttpOnly SameSite refresh cookie; per-account lockout (5 failures, 15 min) with the same response as a wrong password; ownership checks in the service layer; Zod validation that strips unknown fields; DB-level idempotency; append-only goal history and nutrition snapshots; admin audit log; helmet, CORS allow-list, rate limits (Redis-ready).
@@ -33,6 +48,7 @@ Argon2id hashing; hashed opaque tokens; HttpOnly SameSite refresh cookie; per-ac
 - **Sessions list stores IP addresses** (visible only to the owner).
 - **Login works before email verification** (deliberate scope choice).
 - **Weight-loss guidance:** targets are floored at 1,200 kcal and weight-loss targets are adults-only, but there is no BMI or underweight check.
-- `trust proxy` is set to 1; if you deploy without exactly one reverse proxy in front, change it or `X-Forwarded-For` can be spoofed to dodge IP rate limits.
+- `TRUST_PROXY` (default 1) must equal the number of reverse proxies in front of the API, or `X-Forwarded-For` can be spoofed to dodge IP rate limits.
+- Terms and Privacy text is a draft, not legal advice; get it reviewed. Weight and food data can be health data under some laws (e.g. GDPR); confirm your obligations for the regions you serve.
 - The Anthropic integration and the Redis rate-limit store have not been exercised against the real services.
 - No third-party penetration test; run `npm audit` before deploying.

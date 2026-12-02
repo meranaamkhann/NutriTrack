@@ -87,6 +87,7 @@ export function Setup() {
     setName(p.displayName ?? "");
     setDob(p.dateOfBirth ? p.dateOfBirth.slice(0, 10) : "");
     setSex(p.sexForCalc ?? "");
+    // oxlint-disable-next-line react/set-state-in-effect -- one-time copy of fetched data into an editable draft
     if (p.heightCm) setHeight(String(cmToDisplay(Number(p.heightCm), u)));
     setGoal(p.goal);
     setActivity(p.activityLevel);

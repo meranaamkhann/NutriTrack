@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { LogoMark } from "./icons";
 
 const POINTS = [
@@ -40,6 +41,11 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           <h1 className="border-b-[6px] border-ink pb-2 font-display text-3xl font-black">{title}</h1>
           {subtitle && <p className="mt-3 text-sm text-ink-soft">{subtitle}</p>}
           <div className="mt-6">{children}</div>
+          <p className="mt-10 text-center text-xs text-ink-soft">
+            Estimates only. Not medical advice. ·{" "}
+            <Link to="/terms" className="underline underline-offset-4">Terms</Link> ·{" "}
+            <Link to="/privacy" className="underline underline-offset-4">Privacy</Link>
+          </p>
         </div>
       </main>
     </div>

@@ -120,6 +120,17 @@ export function Dashboard() {
               onRemove={removeEntry}
             />
           ))}
+          {/* Entries saved under "Other" count toward the day's totals, so they
+              must be visible (and removable) even though you can't add to it. */}
+          {entries.some((e) => e.meal === "CUSTOM") && (
+            <MealSection
+              meal="CUSTOM"
+              entries={entries.filter((e) => e.meal === "CUSTOM")}
+              onAdd={openAdd}
+              onRemove={removeEntry}
+              canAdd={false}
+            />
+          )}
         </div>
       )}
     </div>

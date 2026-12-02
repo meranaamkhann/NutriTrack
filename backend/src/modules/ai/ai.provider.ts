@@ -48,7 +48,7 @@ export class AnthropicAiProvider implements AiProvider {
           "anthropic-version": "2023-06-01"
         },
         body: JSON.stringify({
-          model: "claude-haiku-4-5-20251001",
+          model: env.AI_MODEL,
           max_tokens: 1024,
           system: SYSTEM_PROMPT,
           messages: [{ role: "user", content: rawText.slice(0, 500) }]
@@ -62,7 +62,12 @@ export class AnthropicAiProvider implements AiProvider {
 
       const data = (await res.json()) as { content?: { type: string; text?: string }[] };
       const textBlock = data.content?.find((b) => b.type === "text")?.text ?? "";
-      const cleaned = textBlock.trim().replace(/^```json\s*|```$/g, "");
+      // Models sometimes wrap JSON in a markdown fence even when told not to.
+      const cleaned = textBlock
+        .trim()
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/, "")
+        .trim();
 
       try {
         return JSON.parse(cleaned);

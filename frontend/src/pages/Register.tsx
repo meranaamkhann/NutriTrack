@@ -48,6 +48,11 @@ export function Register() {
           <PasswordInput required minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         <PasswordStrength password={password} />
+        <p className="text-xs text-ink-soft">
+          By creating an account you confirm you are at least 13 and agree to the{" "}
+          <Link to="/terms" className="font-bold text-ink underline underline-offset-4">Terms</Link> and{" "}
+          <Link to="/privacy" className="font-bold text-ink underline underline-offset-4">Privacy Policy</Link>.
+        </p>
         <Button type="submit" disabled={loading}>
           {loading ? "Creating…" : "Create account"}
         </Button>

@@ -6,6 +6,7 @@ import { AppError } from "../../utils/AppError.js";
 import { localDateInTimezone } from "../../lib/timezone.js";
 import { assertSnapshotsFit } from "../../lib/numeric.js";
 import { parseLocalDate } from "../../lib/dates.js";
+import { isUniqueViolation } from "../../lib/dbErrors.js";
 
 type MealType = (typeof foodLogs.$inferSelect)["meal"];
 
@@ -17,12 +18,6 @@ interface CreateLogInput {
   loggedAt: Date;
   loggedDate?: string;
   idempotencyKey?: string;
-}
-
-const UNIQUE_VIOLATION = "23505";
-
-function isUniqueViolation(err: unknown): boolean {
-  return typeof err === "object" && err !== null && "code" in err && (err as { code: unknown }).code === UNIQUE_VIOLATION;
 }
 
 export async function createFoodLog(userId: string, input: CreateLogInput) {
@@ -121,8 +116,8 @@ export async function deleteFoodLog(userId: string, logId: string) {
   await db.delete(foodLogs).where(eq(foodLogs.id, logId));
 }
 
-export async function listLogsForDate(userId: string, date: Date, timezone: string) {
-  const localDate = localDateInTimezone(date, timezone);
+export async function listLogsForDate(userId: string, date: string | Date, timezone: string) {
+  const localDate = typeof date === "string" ? parseLocalDate(date) : localDateInTimezone(date, timezone);
   return db
     .select()
     .from(foodLogs)

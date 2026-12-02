@@ -3,6 +3,7 @@ import { env } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { pool } from "./db/client.js";
 import { deleteExpiredExportFiles } from "./modules/export/export.service.js";
+import { deleteExpiredAuthRecords } from "./modules/auth/auth.service.js";
 
 const app = buildApp();
 
@@ -10,10 +11,12 @@ const server = app.listen(env.PORT, () => {
   logger.info(`nutritrack backend listening on :${env.PORT}`);
 });
 
-const exportCleanupInterval = setInterval(() => {
+function runCleanup() {
   deleteExpiredExportFiles().catch((err) => logger.error({ err }, "export cleanup failed"));
-}, 15 * 60 * 1000);
-deleteExpiredExportFiles().catch((err) => logger.error({ err }, "export cleanup failed"));
+  deleteExpiredAuthRecords().catch((err) => logger.error({ err }, "auth record cleanup failed"));
+}
+const exportCleanupInterval = setInterval(runCleanup, 15 * 60 * 1000);
+runCleanup();
 
 async function shutdown(signal: string) {
   logger.info(`received ${signal}, shutting down`);

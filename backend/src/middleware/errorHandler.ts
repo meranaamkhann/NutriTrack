@@ -2,27 +2,23 @@ import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 import { AppError } from "../utils/AppError.js";
 import { logger } from "../lib/logger.js";
+import { PG_FOREIGN_KEY_VIOLATION, PG_NUMERIC_OUT_OF_RANGE, PG_UNIQUE_VIOLATION, pgErrorCode } from "../lib/dbErrors.js";
 
 interface ForeignError {
   type?: string;
   status?: number;
-  code?: string;
-  cause?: { code?: string };
 }
-
-// Postgres error codes that mean "the client sent something the database
-// can't hold", not "the server is broken".
-const PG_NUMERIC_OUT_OF_RANGE = "22003";
-const PG_UNIQUE_VIOLATION = "23505";
-const PG_FOREIGN_KEY_VIOLATION = "23503";
 
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
   const requestId = res.getHeader("x-request-id");
 
   if (err instanceof ZodError) {
+    // Messages we wrote ourselves (refinements) are safe and useful to show;
+    // Zod's built-in ones ("Required", "Invalid input") are not.
+    const custom = err.issues.find((i) => i.code === "custom");
     res.status(400).json({
       error: "BAD_REQUEST",
-      message: "Request failed validation",
+      message: custom?.message ?? "Request failed validation",
       fields: err.flatten().fieldErrors,
       requestId
     });
@@ -49,7 +45,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     return;
   }
 
-  const pgCode = foreign.code ?? foreign.cause?.code;
+  const pgCode = pgErrorCode(err);
   if (pgCode === PG_NUMERIC_OUT_OF_RANGE) {
     res.status(400).json({ error: "BAD_REQUEST", message: "A number in this request is outside the allowed range", requestId });
     return;

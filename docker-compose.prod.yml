@@ -1,0 +1,59 @@
+# Production-style stack: Postgres + API + web (nginx). Put a TLS-terminating
+# proxy (Caddy, Traefik, a cloud load balancer) in front of the `web` service.
+#
+#   cp .env.example .env     # fill it in
+#   docker compose -f docker-compose.prod.yml up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nutritrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: nutritrack
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nutritrack"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://nutritrack:${POSTGRES_PASSWORD}@db:5432/nutritrack
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+      CORS_ORIGIN: ${APP_URL:?set APP_URL in .env}
+      APP_BASE_URL: ${APP_URL}
+      TRUST_PROXY: 2   # TLS proxy -> nginx -> API
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:?set SMTP_USER in .env}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?set SMTP_PASSWORD in .env}
+      SMTP_FROM: ${SMTP_FROM:-NutriTrack <no-reply@example.com>}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      REDIS_URL: ${REDIS_URL:-}
+    volumes:
+      - exports:/app/storage/exports
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+
+volumes:
+  pg_data:
+  exports:

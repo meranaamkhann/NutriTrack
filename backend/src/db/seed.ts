@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { and, eq, isNull } from "drizzle-orm";
 import { db, pool } from "./client.js";
 import { foods } from "./schema.js";
@@ -24,7 +25,8 @@ export async function seedFoods(): Promise<{ added: number; skipped: number }> {
   return { added: missing.length, skipped: SEED_FOODS.length - missing.length };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run only when executed directly (works on Windows paths and relative paths too).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   seedFoods()
     .then(({ added, skipped }) => console.log(`Seeded foods: ${added} added, ${skipped} already present`))
     .catch((err) => {

@@ -1,0 +1,58 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nutritrack
+          POSTGRES_PASSWORD: nutritrack
+          POSTGRES_DB: nutritrack_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nutritrack" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://nutritrack:nutritrack@localhost:5432/nutritrack_test
+      JWT_ACCESS_SECRET: test_only_secret_please_change_1234567890abcdef1234567890abcdef
+      CORS_ORIGIN: http://localhost:5173
+      COOKIE_PATH: /auth
+      EXPORT_STORAGE_DIR: ./storage/exports-test
+      RATE_LIMIT_LOGIN_MAX: "1000"
+      RATE_LIMIT_REGISTER_MAX: "1000"
+      RATE_LIMIT_PASSWORD_RESET_MAX: "1000"
+      ARGON2_MEMORY_COST_KB: "4096"
+      ARGON2_TIME_COST: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: backend/package-lock.json }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run db:migrate
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=critical
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npx tsc -b
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=critical

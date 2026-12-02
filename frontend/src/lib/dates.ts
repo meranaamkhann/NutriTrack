@@ -12,8 +12,10 @@ export function todayString(): string {
   return toDateString(new Date());
 }
 
-function fromDateString(value: string): Date {
-  const [y, m, d] = value.split("-").map(Number);
+// Accepts "YYYY-MM-DD" or a full ISO string whose first ten characters are the
+// calendar day. The day is read as written; it is never shifted by timezone.
+export function fromDateString(value: string): Date {
+  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
   return new Date(y, m - 1, d);
 }
 
@@ -28,6 +30,10 @@ export function formatDayLabel(value: string): string {
   if (value === today) return "Today";
   if (value === addDays(today, -1)) return "Yesterday";
   return fromDateString(value).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+export function formatShortDate(value: string): string {
+  return fromDateString(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
 export function formatLongDate(value: string): string {

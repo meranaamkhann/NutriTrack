@@ -6,19 +6,22 @@ import * as authService from "./auth.service.js";
 
 const REFRESH_COOKIE = "nt_refresh";
 
+// Host-only unless COOKIE_DOMAIN is set deliberately.
+const cookieDomain = isProd && env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {};
+
 function setRefreshCookie(res: Response, token: string, expiresAt: Date) {
   res.cookie(REFRESH_COOKIE, token, {
     httpOnly: true,
     secure: isProd,
     sameSite: "lax",
-    ...(isProd ? { domain: env.COOKIE_DOMAIN } : {}),
-    path: "/auth",
+    ...cookieDomain,
+    path: env.COOKIE_PATH,
     expires: expiresAt
   });
 }
 
 function clearRefreshCookie(res: Response) {
-  res.clearCookie(REFRESH_COOKIE, { path: "/auth", ...(isProd ? { domain: env.COOKIE_DOMAIN } : {}) });
+  res.clearCookie(REFRESH_COOKIE, { path: env.COOKIE_PATH, httpOnly: true, secure: isProd, sameSite: "lax", ...cookieDomain });
 }
 
 export const register = asyncHandler(async (req, res) => {

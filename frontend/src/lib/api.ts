@@ -11,6 +11,15 @@ export function getAccessToken() {
   return accessToken;
 }
 
+// Called when a request failed with 401 and the session could not be renewed
+// (expired, revoked from another device, account deleted). The auth layer uses
+// it to drop the user back to the login screen instead of leaving them on a
+// page where every action fails.
+let sessionExpiredHandler: (() => void) | null = null;
+export function setSessionExpiredHandler(handler: (() => void) | null) {
+  sessionExpiredHandler = handler;
+}
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -70,6 +79,8 @@ async function request<T>(path: string, opts: RequestOptions = {}, isRetry = fal
   if (res.status === 401 && !isRetry && !path.startsWith("/auth/")) {
     const refreshed = await refreshSession();
     if (refreshed) return request<T>(path, opts, true);
+    setAccessToken(null);
+    sessionExpiredHandler?.();
   }
 
   if (res.status === 204) return undefined as T;
@@ -92,11 +103,24 @@ export const api = {
   put: <T>(path: string, body?: unknown) => request<T>(path, { method: "PUT", body }),
   delete: <T>(path: string, body?: unknown) => request<T>(path, { method: "DELETE", body }),
   async downloadBlob(path: string, filename: string, extraHeaders: Record<string, string> = {}) {
-    const res = await fetch(BASE + path, {
-      credentials: "include",
-      headers: { ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}), ...extraHeaders }
-    });
-    if (!res.ok) throw new ApiError(res.status, "ERROR", "Download failed");
+    const attempt = () =>
+      fetch(BASE + path, {
+        credentials: "include",
+        headers: { ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}), ...extraHeaders }
+      });
+    let res = await attempt();
+    // The access token lasts 15 minutes; renew it once like any other request.
+    if (res.status === 401 && (await refreshSession())) res = await attempt();
+    if (!res.ok) {
+      let message = "Download failed";
+      try {
+        const body = await res.json();
+        if (body?.message) message = body.message;
+      } catch {
+        /* not JSON */
+      }
+      throw new ApiError(res.status, "ERROR", message);
+    }
     const blob = await res.blob();
     const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
