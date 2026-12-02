@@ -1,26 +1,35 @@
-/* Self-hosted: no third-party font request, so nothing about a visit leaves this site. */
-@import "@fontsource-variable/archivo";
+/* Self-hosted fonts: no third-party request, nothing about a visit leaves this site. */
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource/instrument-serif/400.css";
 @import "tailwindcss";
 
 /*
-  Design language: the nutrition label.
-  Black on white, heavy rules between sections, one highlighter yellow for
-  "this is the thing to look at", red only for over-target and destructive.
+  Design language: pine and porcelain.
+  Calm and spacious. Pine green is the single brand colour, used for the
+  things that matter (the main action, today's progress). Numbers are set in a
+  serif so the figures you care about read as the content, not as UI.
+  Macros are told apart by hue AND by label, never by colour alone.
 */
 @theme {
-  --color-paper: #e6e8e5; /* page behind the labels */
-  --color-wash: #f1f2f0; /* hover / quiet fill */
-  --color-ink: #000000;
-  --color-ink-soft: #444444;
-  --color-line: #bfc2be; /* hairlines inside a label */
-  --color-mark: #ffe14d; /* highlighter */
-  --color-mark-tint: #fff6c2;
-  --color-alert: #c62e1b;
-  --color-alert-tint: #fbe3df;
-  --color-focus: #1d5fa8;
+  --color-paper: #f5f6f3;
+  --color-wash: #edf0ec;
+  --color-ink: #1b2723;
+  --color-ink-soft: #5c6963;
+  --color-line: #e1e5e0;
+  --color-mark: #dfece5; /* selected / hover tint */
+  --color-mark-tint: #eef5f0;
+  --color-pine: #1f4d3f;
+  --color-pine-deep: #153a2f;
+  --color-ochre: #c08a2d;
+  --color-slate: #6f88a6;
+  --color-alert: #b3412e;
+  --color-alert-tint: #f8e8e4;
 
-  --font-display: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-body: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* One radius scale with a clear hierarchy: controls, panels, the hero. */
+  --radius-sm: 0.75rem;
 }
 
 body {
@@ -28,11 +37,15 @@ body {
   color: var(--color-ink);
   font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, .font-display {
+/* The serif only has a regular weight; never let the browser fake a bold. */
+.font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: -0.01em;
 }
 
 * {
@@ -40,48 +53,38 @@ h1, h2, h3, .font-display {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 2px solid var(--color-pine);
   outline-offset: 2px;
 }
 
-/* Macro bars: told apart by pattern, not just colour. */
-.bar-track {
-  height: 10px;
-  border: 1px solid var(--color-ink);
-  background: #fff;
-}
-.bar-fill {
-  height: 100%;
-  transition: width 300ms ease;
-}
-.bar-protein { background: var(--color-ink); }
-.bar-carb {
-  background: repeating-linear-gradient(45deg, var(--color-ink) 0 2px, transparent 2px 6px);
-}
-.bar-fat { background: var(--color-mark); border-right: 1px solid var(--color-ink); }
-.bar-over { background: var(--color-alert); }
-
-@media (prefers-reduced-motion: reduce) {
-  .bar-fill { transition: none; }
-}
-
-/* Visible keyboard focus everywhere, and a skip link for keyboard users. */
-:focus-visible {
-  outline: 3px solid var(--color-ink);
-  outline-offset: 2px;
-}
 .skip-link {
   position: absolute;
   left: -9999px;
   top: 0;
   z-index: 100;
-  background: var(--color-mark);
+  border-radius: 0 0 0.75rem 0;
+  background: var(--color-pine);
+  color: #fff;
   padding: 0.5rem 1rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 .skip-link:focus {
   left: 0;
 }
+
+/* Thin, rounded progress tracks. */
+.track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-wash);
+  overflow: hidden;
+}
+.track > div {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

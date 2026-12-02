@@ -42,7 +42,7 @@ function Choice({ selected, onClick, title, hint }: { selected: boolean; onClick
       onClick={onClick}
       aria-pressed={selected}
       className={`rounded-sm border px-4 py-3 text-left transition-colors ${
-        selected ? "border-ink bg-wash" : "border-line bg-white hover:bg-wash"
+        selected ? "border-pine bg-mark-tint ring-1 ring-pine" : "border-line bg-white hover:bg-wash"
       }`}
     >
       <span className="block text-sm font-semibold text-ink">{title}</span>
@@ -189,7 +189,7 @@ export function Setup() {
         {step === 1 && (
           <div className="flex flex-col gap-5">
             <div>
-              <h1 className="font-display text-xl font-semibold text-ink">About you</h1>
+              <h1 className="font-display text-2xl text-ink">About you</h1>
               <p className="mt-1 text-sm text-ink-soft">We use this to estimate how many calories your body uses each day.</p>
             </div>
             <Field label="What should we call you? (optional)">
@@ -222,7 +222,7 @@ export function Setup() {
         {step === 2 && (
           <div className="flex flex-col gap-5">
             <div>
-              <h1 className="font-display text-xl font-semibold text-ink">Your goal</h1>
+              <h1 className="font-display text-2xl text-ink">Your goal</h1>
               <p className="mt-1 text-sm text-ink-soft">This sets how far above or below your daily needs the target lands.</p>
             </div>
             <Field label={`Current weight (${weightUnitLabel(unit)})`}>
@@ -255,27 +255,27 @@ export function Setup() {
         {step === 3 && result && (
           <div className="flex flex-col gap-5">
             <div>
-              <h1 className="font-display text-xl font-semibold text-ink">Your daily target</h1>
+              <h1 className="font-display text-2xl text-ink">Your daily target</h1>
               <p className="mt-1 text-sm text-ink-soft">
                 Estimated from the Mifflin-St Jeor formula. Real needs vary by around 10 to 15%, so treat this as a starting point and adjust if your results say otherwise.
               </p>
             </div>
-            <div className="rounded-sm border border-line border-t-[12px] border-t-ink bg-white p-5">
-              <p className="text-sm font-bold">Calories per day</p>
+            <div className="rounded-sm border border-line bg-white p-5">
+              <p className="text-sm font-semibold">Calories per day</p>
               <div className="mt-1 flex items-baseline gap-2">
                 <Input
                   type="number"
                   value={calories}
                   onChange={(e) => setCalories(e.target.value)}
                   aria-label="Daily calorie target"
-                  className="w-40 font-display text-4xl font-black"
+                  className="w-40 font-display text-4xl font-semibold"
                 />
-                <span className="text-sm font-bold">kcal</span>
+                <span className="text-sm font-semibold">kcal</span>
               </div>
               <p className="mt-2 text-xs text-ink-soft">You can change this number. We suggested {kcal(result.calorieTarget)}.</p>
             </div>
             {chosenCalories > 0 && chosenCalories < 1200 && (
-              <p className="rounded-sm bg-mark-tint px-3 py-2 text-sm text-ink">
+              <p className="rounded-xl bg-[#f6ebd3] px-3.5 py-2.5 text-sm text-[#5c3f0a]">
                 Eating under 1,200 kcal a day isn't generally recommended without a doctor or dietitian guiding you.
               </p>
             )}

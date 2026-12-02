@@ -39,7 +39,7 @@ function ChangePasswordPanel() {
     <Panel>
       <form onSubmit={submit} className="flex max-w-md flex-col gap-4">
         <div>
-          <h2 className="font-display text-base font-semibold text-ink">Change password</h2>
+          <h2 className="text-base font-semibold text-ink">Change password</h2>
           <p className="mt-1 text-sm text-ink-soft">Changing it signs you out everywhere else, and we email you a notice.</p>
         </div>
         <ErrorText>{error}</ErrorText>
@@ -82,7 +82,7 @@ function SessionsPanel() {
     <Panel>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-base font-semibold text-ink">Where you're signed in</h2>
+          <h2 className="text-base font-semibold text-ink">Where you're signed in</h2>
           <p className="mt-1 text-sm text-ink-soft">If you see a device you don't recognise, sign it out and change your password.</p>
         </div>
         {others.length > 0 && (
@@ -113,7 +113,7 @@ function SessionsPanel() {
                 </p>
                 <p className="mt-0.5 text-xs text-ink-soft">
                   {lastActive(s.lastActiveAt)}
-                  {s.ip && s.ip !== "::1" && s.ip !== "127.0.0.1" ? ` · ${s.ip}` : ""}
+                  {s.ip && s.ip !== "::1" && s.ip !== "127.0.0.1" ? `, ${s.ip}` : ""}
                 </p>
               </div>
               {!s.current && (

@@ -43,27 +43,29 @@ export function Progress() {
         <EmptyState title="No data in this range" body="Log some food in this date range to see progress here." />
       ) : (
         <Panel>
-          <div className="flex h-48 items-end gap-2">
+          {/* Each column is a fixed-height plot area, so the percentage heights
+              below have something definite to measure against. */}
+          <div className="flex h-56 gap-1.5 sm:gap-2">
             {data.days.map((day) => {
               const heightPct = (day.totals.calories / maxCalories) * 100;
               const over = day.calorieTarget !== null && day.totals.calories > day.calorieTarget;
               const targetPct = day.calorieTarget ? (day.calorieTarget / maxCalories) * 100 : null;
               return (
-                <div key={day.date} className="relative flex flex-1 flex-col items-center justify-end">
-                  {targetPct !== null && (
+                <div key={day.date} className="flex min-w-0 flex-1 flex-col">
+                  <div className="relative flex-1">
+                    {targetPct !== null && (
+                      <div
+                        className="absolute inset-x-0 border-t border-dashed border-ink-soft/50"
+                        style={{ bottom: `${targetPct}%` }}
+                      />
+                    )}
                     <div
-                      className="absolute w-full border-t-2 border-dashed border-ink-soft/40"
-                      style={{ bottom: `${targetPct}%` }}
+                      className={`absolute bottom-0 left-1/2 w-full max-w-10 -translate-x-1/2 rounded-t-lg ${over ? "bg-alert" : "bg-pine"}`}
+                      style={{ height: `${heightPct}%`, minHeight: day.totals.calories > 0 ? "4px" : "0" }}
+                      title={`${formatShortDate(day.date)}: ${Math.round(day.totals.calories)} kcal`}
                     />
-                  )}
-                  <div
-                    className={`w-full rounded-t-sm ${over ? "bg-alert" : "bg-mark"}`}
-                    style={{ height: `${heightPct}%`, minHeight: day.totals.calories > 0 ? "4px" : "0" }}
-                    title={`${formatShortDate(day.date)}: ${Math.round(day.totals.calories)} kcal`}
-                  />
-                  <span className="mt-2 text-[10px] text-ink-soft">
-                    {fromDateString(day.date).getDate()}
-                  </span>
+                  </div>
+                  <span className="mt-2 text-center text-[10px] text-ink-soft">{fromDateString(day.date).getDate()}</span>
                 </div>
               );
             })}

@@ -22,12 +22,12 @@ export function AddPanel({
 }) {
   const [mode, setMode] = useState<Mode>("foods");
   const seg = (active: boolean) =>
-    `px-3 py-1.5 text-sm font-bold transition-colors ${active ? "bg-ink text-white" : "text-ink hover:bg-mark"}`;
+    `rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`;
 
   return (
     <Panel className="mb-6">
       <div className="mb-4 flex items-center justify-between">
-        <div className="inline-flex border-2 border-ink" role="tablist">
+        <div className="inline-flex rounded-xl bg-wash p-1" role="tablist">
           <button role="tab" aria-selected={mode === "foods"} className={seg(mode === "foods")} onClick={() => setMode("foods")}>
             Foods
           </button>
@@ -35,7 +35,7 @@ export function AddPanel({
             Recipes
           </button>
         </div>
-        <button onClick={onClose} className="text-sm font-bold text-ink underline underline-offset-4">
+        <button onClick={onClose} className="text-sm font-medium text-pine underline underline-offset-4">
           Close
         </button>
       </div>
@@ -107,7 +107,7 @@ function FoodAdder({ date, initialMeal, onDone }: { date: string; initialMeal: M
 
       {!selected && (
         <div>
-          <p className="mb-2 text-sm font-bold text-ink">
+          <p className="mb-2 text-sm font-semibold text-ink">
             {debounced ? "Results" : showingRecent ? "Recent" : "Your foods"}
           </p>
           {results.length === 0 ? (
@@ -125,7 +125,7 @@ function FoodAdder({ date, initialMeal, onDone }: { date: string; initialMeal: M
                 >
                   <span className="truncate font-medium text-ink">{food.name}</span>
                   <span className="shrink-0 text-xs text-ink-soft">
-                    {kcal(Number(food.calories))} kcal · {formatAmount(Number(food.servingSize), food.servingUnit)}
+                    {kcal(Number(food.calories))} kcal, {formatAmount(Number(food.servingSize), food.servingUnit)}
                   </span>
                 </button>
               ))}

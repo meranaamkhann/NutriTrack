@@ -33,8 +33,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role="status"
-            className={`rounded-sm border-2 border-ink px-4 py-2.5 text-sm font-bold ${
-              t.kind === "success" ? "bg-mark text-ink" : "bg-alert text-white"
+            className={`rounded-xl px-4 py-3 text-sm font-medium shadow-[0_12px_30px_-12px_rgba(21,58,47,0.45)] ${
+              t.kind === "success" ? "bg-pine-deep text-white" : "bg-alert text-white"
             }`}
           >
             {t.message}

@@ -8,22 +8,22 @@ const UPDATED = "1 December 2026";
 function LegalLayout({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="min-h-screen bg-white">
-      <header className="border-b-[6px] border-ink">
+      <header className="border-b border-line">
         <div className="mx-auto flex max-w-3xl items-center gap-2.5 px-4 py-4">
           <LogoMark size={28} />
-          <Link to="/" className="font-display text-lg font-black">
+          <Link to="/" className="text-lg font-semibold tracking-tight">
             NutriTrack
           </Link>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="border-b-[6px] border-ink pb-2 font-display text-3xl font-black">{title}</h1>
+        <h1 className="font-display text-5xl leading-tight">{title}</h1>
         <p className="mt-3 text-sm text-ink-soft">Last updated {UPDATED}</p>
-        <div className="mt-6 flex flex-col gap-5 text-sm leading-relaxed text-ink [&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-extrabold [&_ul]:ml-5 [&_ul]:list-disc [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1">
+        <div className="mt-6 flex flex-col gap-5 text-sm leading-relaxed text-ink [&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-semibold [&_ul]:ml-5 [&_ul]:list-disc [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1">
           {children}
         </div>
         <p className="mt-10 text-sm">
-          <Link to="/login" className="font-bold underline underline-offset-4">
+          <Link to="/login" className="font-semibold underline underline-offset-4">
             Back to NutriTrack
           </Link>
         </p>
@@ -55,7 +55,7 @@ export function Terms() {
       <h2>Liability</h2>
       <p>NutriTrack is provided &ldquo;as is&rdquo;. To the extent the law allows, we are not liable for indirect or consequential losses arising from your use of the service, or for decisions you make based on its estimates. Nothing here limits rights you have under consumer law that cannot be limited.</p>
       <h2>Contact</h2>
-      <p>Questions about these terms: <a className="font-bold underline underline-offset-4" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+      <p>Questions about these terms: <a className="font-semibold underline underline-offset-4" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
     </LegalLayout>
   );
 }
@@ -92,7 +92,7 @@ export function Privacy() {
       <h2>Children</h2>
       <p>NutriTrack is not for children under 13 and we don&rsquo;t knowingly collect their data. If you believe a child has signed up, contact us and we will delete the account.</p>
       <h2>Contact</h2>
-      <p><a className="font-bold underline underline-offset-4" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+      <p><a className="font-semibold underline underline-offset-4" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
     </LegalLayout>
   );
 }

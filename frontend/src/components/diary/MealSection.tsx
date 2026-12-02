@@ -19,23 +19,23 @@ export function MealSection({
 }) {
   const subtotal = entries.reduce((sum, e) => sum + e.calories, 0);
   return (
-    <section className="rounded-sm border border-line border-t-4 border-t-ink bg-white">
-      <header className="flex items-center justify-between gap-3 px-4 py-3">
-        <h3 className="font-display text-lg font-extrabold">{MEAL_LABELS[meal]}</h3>
-        <div className="flex items-center gap-3">
-          <p className={`text-sm ${entries.length === 0 ? "text-ink-soft" : "font-bold"}`}>
+    <section className="rounded-2xl border border-line bg-white">
+      <header className="flex items-center justify-between gap-3 px-5 py-4">
+        <div className="flex items-baseline gap-3">
+          <h3 className="text-base font-semibold text-ink">{MEAL_LABELS[meal]}</h3>
+          <p className={`text-sm ${entries.length === 0 ? "text-ink-soft" : "font-medium text-ink"}`}>
             {entries.length === 0 ? "Nothing yet" : `${kcal(subtotal)} kcal`}
           </p>
-          {canAdd && (
-            <button
-              onClick={() => onAdd(meal)}
-              aria-label={`Add to ${MEAL_LABELS[meal]}`}
-              className="flex h-9 w-9 items-center justify-center border-2 border-ink hover:bg-mark"
-            >
-              <Icon name="plus" size={18} />
-            </button>
-          )}
         </div>
+        {canAdd && (
+          <button
+            onClick={() => onAdd(meal)}
+            aria-label={`Add to ${MEAL_LABELS[meal]}`}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-mark text-pine transition-colors hover:bg-pine hover:text-white"
+          >
+            <Icon name="plus" size={18} />
+          </button>
+        )}
       </header>
       {entries.length > 0 && (
         <div className="divide-y divide-line border-t border-line">

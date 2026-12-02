@@ -50,15 +50,15 @@ export function Register() {
         <PasswordStrength password={password} />
         <p className="text-xs text-ink-soft">
           By creating an account you confirm you are at least 13 and agree to the{" "}
-          <Link to="/terms" className="font-bold text-ink underline underline-offset-4">Terms</Link> and{" "}
-          <Link to="/privacy" className="font-bold text-ink underline underline-offset-4">Privacy Policy</Link>.
+          <Link to="/terms" className="font-semibold text-ink underline underline-offset-4">Terms</Link> and{" "}
+          <Link to="/privacy" className="font-semibold text-ink underline underline-offset-4">Privacy Policy</Link>.
         </p>
         <Button type="submit" disabled={loading}>
           {loading ? "Creating…" : "Create account"}
         </Button>
         <p className="text-center text-sm text-ink-soft">
           Already have an account?{" "}
-          <Link to="/login" className="font-bold text-ink underline underline-offset-4">
+          <Link to="/login" className="font-semibold text-ink underline underline-offset-4">
             Log in
           </Link>
         </p>

@@ -12,7 +12,7 @@ function scorePassword(password: string): number {
 }
 
 const LABELS = ["Too weak", "Weak", "Okay", "Good", "Strong"];
-const COLORS = ["bg-alert", "bg-alert", "bg-mark", "bg-ink", "bg-ink"];
+const COLORS = ["bg-alert", "bg-alert", "bg-ochre", "bg-pine", "bg-pine"];
 
 export function PasswordStrength({ password }: { password: string }) {
   if (!password) return null;

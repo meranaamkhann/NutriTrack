@@ -39,7 +39,7 @@ describe("Today / diary page", () => {
     expect(await screen.findByText("Chicken Biryani")).toBeTruthy();
     expect(screen.getByText("Recipe")).toBeTruthy();
     expect(screen.getByText(/1\.5 servings/)).toBeTruthy();
-    expect(screen.getByText(/^50 g ·/)).toBeTruthy();
+    expect(screen.getByText("50 g")).toBeTruthy();
     expect(screen.getByText((1210).toLocaleString())).toBeTruthy();
     expect(screen.getByText("kcal left")).toBeTruthy();
     expect(await screen.findByText(/Asad/)).toBeTruthy();

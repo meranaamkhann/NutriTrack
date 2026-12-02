@@ -20,12 +20,14 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/settings", label: "Settings", icon: "sliders" }
 ];
 
-// Kept off the mobile tab bar (six items is the practical ceiling there);
-// on phones it is reached from the "Quick add" button on the Diary.
-const DESKTOP_ONLY: NavItem[] = [{ to: "/quick-add", label: "Quick add", icon: "zap" }];
-
-function topLinkClass(isActive: boolean) {
-  return `px-2.5 py-1.5 text-sm font-bold ${isActive ? "bg-mark text-ink" : "text-ink hover:bg-wash"}`;
+function Footer() {
+  return (
+    <footer className="mt-16 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-soft">
+      <span>Estimates only, not medical advice.</span>
+      <Link to="/terms" className="underline underline-offset-4 hover:text-ink">Terms</Link>
+      <Link to="/privacy" className="underline underline-offset-4 hover:text-ink">Privacy</Link>
+    </footer>
+  );
 }
 
 export function AppShell() {
@@ -35,52 +37,84 @@ export function AppShell() {
   const label = profile.data?.displayName?.trim() || account.data?.email || "";
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="min-h-screen md:grid md:grid-cols-[16rem_1fr]">
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <header className="border-b-[6px] border-ink bg-white">
-        <div className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3 md:px-8">
-          <div className="flex items-center gap-2.5">
-            <LogoMark size={28} />
-            <span className="font-display text-lg font-black">NutriTrack</span>
-          </div>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-            {[...NAV_ITEMS, ...DESKTOP_ONLY].map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => topLinkClass(isActive)}>
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
+      {/* Desktop: a fixed side rail, so the account never competes with the page. */}
+      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-white px-5 py-7 md:flex">
+        <Link to="/" className="flex items-center gap-2.5 px-2">
+          <LogoMark size={30} />
+          <span className="text-lg font-semibold tracking-tight">NutriTrack</span>
+        </Link>
 
-          <div className="ml-auto flex items-center gap-3">
-            <span className="hidden max-w-48 truncate text-sm text-ink-soft lg:block">{label}</span>
-            <button onClick={() => logout()} className="px-2.5 py-1.5 text-sm font-bold underline underline-offset-4 hover:bg-wash">
-              Log out
-            </button>
-          </div>
+        <Link
+          to="/quick-add"
+          className="mt-8 flex items-center justify-center gap-2 rounded-xl bg-pine px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-pine-deep"
+        >
+          <Icon name="zap" size={16} />
+          Quick add
+        </Link>
+
+        <nav className="mt-6 flex flex-col gap-0.5" aria-label="Main">
+          {NAV_ITEMS.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                  isActive ? "bg-mark text-pine" : "text-ink-soft hover:bg-wash hover:text-ink"
+                }`
+              }
+            >
+              <Icon name={item.icon} size={18} />
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="mt-auto border-t border-line pt-5">
+          <p className="truncate px-2 text-sm text-ink" title={label}>
+            {label}
+          </p>
+          <button
+            onClick={() => logout()}
+            className="mt-1 w-full rounded-xl px-2 py-2 text-left text-sm text-ink-soft transition-colors hover:bg-wash hover:text-ink"
+          >
+            Log out
+          </button>
         </div>
-      </header>
+      </aside>
 
-      <VerifyBanner />
-      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-12 md:pt-10">
-        <Outlet />
-        <p className="mt-12 text-center text-xs text-ink-soft">
-          Estimates only. Not medical advice. ·{" "}
-          <Link to="/terms" className="underline underline-offset-4">Terms</Link> ·{" "}
-          <Link to="/privacy" className="underline underline-offset-4">Privacy</Link>
-        </p>
-      </main>
+      <div className="flex min-w-0 flex-col">
+        {/* Phones: a slim top bar and a bottom tab bar. */}
+        <header className="flex items-center justify-between border-b border-line bg-white px-5 py-3 md:hidden">
+          <Link to="/" className="flex items-center gap-2">
+            <LogoMark size={26} />
+            <span className="font-semibold tracking-tight">NutriTrack</span>
+          </Link>
+          <button onClick={() => logout()} className="text-sm text-ink-soft">
+            Log out
+          </button>
+        </header>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 flex border-t-4 border-ink bg-white md:hidden">
+        <VerifyBanner />
+        <main id="main" className="mx-auto w-full max-w-[46rem] flex-1 px-5 pb-28 pt-8 md:px-10 md:pb-16 md:pt-14">
+          <Outlet />
+          <Footer />
+        </main>
+      </div>
+
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-white/95 backdrop-blur md:hidden">
         {NAV_ITEMS.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.end}
             className={({ isActive }) =>
-              `flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-bold ${isActive ? "bg-mark text-ink" : "text-ink-soft"}`
+              `flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${isActive ? "text-pine" : "text-ink-soft"}`
             }
           >
             <Icon name={item.icon} size={20} />

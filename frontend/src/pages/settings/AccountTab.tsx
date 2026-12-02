@@ -52,7 +52,7 @@ function EmailPanel() {
 
   return (
     <Panel>
-      <h2 className="font-display text-base font-semibold text-ink">Email</h2>
+      <h2 className="text-base font-semibold text-ink">Email</h2>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <span className="text-sm font-medium text-ink">{email}</span>
         <Badge tone={emailVerified ? "good" : "warn"}>{emailVerified ? "Verified" : "Not verified"}</Badge>
@@ -121,7 +121,7 @@ function ExportPanel() {
 
   return (
     <Panel>
-      <h2 className="font-display text-base font-semibold text-ink">Your data</h2>
+      <h2 className="text-base font-semibold text-ink">Your data</h2>
       <p className="mt-1 text-sm text-ink-soft">
         Download everything you've stored: profile, targets, weights, foods, recipes and your diary. JSON has all of it; CSV is the food diary only.
       </p>
@@ -161,7 +161,7 @@ function DeletePanel() {
 
   return (
     <Panel className="border-alert/30">
-      <h2 className="font-display text-base font-semibold text-alert">Delete account</h2>
+      <h2 className="text-base font-semibold text-alert">Delete account</h2>
       <p className="mt-1 text-sm text-ink-soft">
         Permanently deletes your profile, diary, recipes, foods and weight history. This can't be undone, so download your data first if you want a copy.
       </p>

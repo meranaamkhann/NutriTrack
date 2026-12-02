@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { ApiError } from "../lib/api";
+import { formatAmount } from "../lib/format";
 import { useCreateFood, useDeleteFood, useFoodSearch, useUpdateFood } from "../lib/queries";
 import type { Food } from "../lib/types";
 import { Button, EmptyState, ErrorText, Field, Input, PageHeader, Panel, Select } from "../components/ui";
@@ -72,12 +73,10 @@ export function Foods() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-ink">
                     {food.name}
-                    {food.brand ? <span className="font-normal text-ink-soft"> · {food.brand}</span> : null}
+                    {food.brand ? <span className="font-normal text-ink-soft"> {food.brand}</span> : null}
                   </p>
                   <p className="text-xs text-ink-soft">
-                    {Number(food.servingSize)}
-                    {food.servingUnit.toLowerCase()} · P{Number(food.proteinG)}g · C{Number(food.carbG)}g · F
-                    {Number(food.fatG)}g
+                    {formatAmount(Number(food.servingSize), food.servingUnit)}, protein {Number(food.proteinG)} g, carbs {Number(food.carbG)} g, fat {Number(food.fatG)} g
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
@@ -87,7 +86,7 @@ export function Foods() {
                     (confirmingId === food.id ? (
                       <span className="flex items-center gap-2 text-xs">
                         <button
-                          className="font-bold text-alert hover:underline"
+                          className="font-semibold text-alert hover:underline"
                           disabled={deleteFood.isPending}
                           onClick={() =>
                             deleteFood.mutate(food.id, {

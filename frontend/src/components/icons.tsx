@@ -36,14 +36,12 @@ export function Icon({ name, size = 20, className }: { name: IconName; size?: nu
   );
 }
 
+// A ring that is almost, but not quite, closed: a day in progress.
 export function LogoMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" fill="#000" />
-      <rect x="6" y="6" width="20" height="6" fill="#ffe14d" />
-      <rect x="6" y="15" width="20" height="2" fill="#fff" />
-      <rect x="6" y="20" width="14" height="2" fill="#fff" />
-      <rect x="6" y="25" width="17" height="2" fill="#fff" />
+      <rect width="32" height="32" rx="9" fill="#1f4d3f" />
+      <circle cx="16" cy="16" r="7.5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeDasharray="35 12" transform="rotate(-70 16 16)" />
     </svg>
   );
 }
