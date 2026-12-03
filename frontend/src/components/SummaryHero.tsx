@@ -43,7 +43,7 @@ export function SummaryHero({ totals, goal }: { totals: Totals; goal: DiaryGoal 
   const over = remaining !== null && remaining < 0;
 
   return (
-    <section className="rounded-[1.75rem] border border-line bg-white p-6 shadow-[0_18px_40px_-24px_rgba(21,58,47,0.28)] md:p-8">
+    <section className="rounded-[1.75rem] border border-line bg-surface p-6 shadow-[0_18px_40px_-24px_rgba(21,58,47,0.28)] md:p-8">
       <div className="flex flex-col items-center gap-8 sm:flex-row sm:gap-10">
         <CalorieRing consumed={totals.calories} target={target}>
           {remaining !== null ? (
@@ -60,15 +60,22 @@ export function SummaryHero({ totals, goal }: { totals: Totals; goal: DiaryGoal 
         </CalorieRing>
 
         <div className="w-full flex-1">
-          {target !== null ? (
-            <dl className="grid grid-cols-2 gap-6 border-b border-line pb-5">
+          {target !== null && remaining !== null ? (
+            // The same sum people see in every major tracker: goal minus food equals what's left.
+            <dl className="flex items-end justify-between gap-2 border-b border-line pb-5 sm:justify-start sm:gap-5">
               <div>
-                <dt className="text-sm text-ink-soft">Eaten</dt>
+                <dt className="text-sm text-ink-soft">Goal</dt>
+                <dd className="mt-0.5 text-2xl font-semibold">{kcal(target)}</dd>
+              </div>
+              <span aria-hidden="true" className="pb-0.5 text-2xl text-ink-soft">&minus;</span>
+              <div>
+                <dt className="text-sm text-ink-soft">Food</dt>
                 <dd className="mt-0.5 text-2xl font-semibold">{kcal(totals.calories)}</dd>
               </div>
+              <span aria-hidden="true" className="pb-0.5 text-2xl text-ink-soft">=</span>
               <div>
-                <dt className="text-sm text-ink-soft">Daily target</dt>
-                <dd className="mt-0.5 text-2xl font-semibold">{kcal(target)}</dd>
+                <dt className="text-sm text-ink-soft">{over ? "Over" : "Remaining"}</dt>
+                <dd className={`mt-0.5 text-2xl font-semibold ${over ? "text-alert" : "text-pine"}`}>{kcal(Math.abs(remaining))}</dd>
               </div>
             </dl>
           ) : (
@@ -93,7 +100,7 @@ export function SummaryHero({ totals, goal }: { totals: Totals; goal: DiaryGoal 
             </Link>
           </>
         ) : (
-          <Link to="/setup" className="rounded-xl bg-pine px-5 py-2.5 text-sm font-semibold text-white hover:bg-pine-deep">
+          <Link to="/setup" className="rounded-xl bg-pine px-5 py-2.5 text-sm font-semibold text-on-pine hover:bg-pine-deep">
             Set your daily target
           </Link>
         )}

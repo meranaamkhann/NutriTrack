@@ -42,7 +42,7 @@ function Choice({ selected, onClick, title, hint }: { selected: boolean; onClick
       onClick={onClick}
       aria-pressed={selected}
       className={`rounded-sm border px-4 py-3 text-left transition-colors ${
-        selected ? "border-pine bg-mark-tint ring-1 ring-pine" : "border-line bg-white hover:bg-wash"
+        selected ? "border-pine bg-mark-tint ring-1 ring-pine" : "border-line bg-surface hover:bg-wash"
       }`}
     >
       <span className="block text-sm font-semibold text-ink">{title}</span>
@@ -260,7 +260,7 @@ export function Setup() {
                 Estimated from the Mifflin-St Jeor formula. Real needs vary by around 10 to 15%, so treat this as a starting point and adjust if your results say otherwise.
               </p>
             </div>
-            <div className="rounded-sm border border-line bg-white p-5">
+            <div className="rounded-sm border border-line bg-surface p-5">
               <p className="text-sm font-semibold">Calories per day</p>
               <div className="mt-1 flex items-baseline gap-2">
                 <Input
@@ -275,7 +275,7 @@ export function Setup() {
               <p className="mt-2 text-xs text-ink-soft">You can change this number. We suggested {kcal(result.calorieTarget)}.</p>
             </div>
             {chosenCalories > 0 && chosenCalories < 1200 && (
-              <p className="rounded-xl bg-[#f6ebd3] px-3.5 py-2.5 text-sm text-[#5c3f0a]">
+              <p className="rounded-xl bg-notice px-3.5 py-2.5 text-sm text-notice-ink">
                 Eating under 1,200 kcal a day isn't generally recommended without a doctor or dietitian guiding you.
               </p>
             )}

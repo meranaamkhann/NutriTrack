@@ -27,8 +27,8 @@ function Rings() {
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-screen bg-white lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-pine-deep p-14 text-white lg:flex lg:flex-col lg:justify-between">
+    <div className="grid min-h-screen bg-surface lg:grid-cols-[1.05fr_1fr]">
+      <aside className="relative hidden overflow-hidden bg-brand-panel p-14 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-3">
           <LogoMark size={34} />
           <span className="text-lg font-semibold tracking-tight">NutriTrack</span>

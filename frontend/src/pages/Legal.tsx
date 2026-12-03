@@ -7,7 +7,7 @@ const UPDATED = "1 December 2026";
 
 function LegalLayout({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-surface">
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-3xl items-center gap-2.5 px-4 py-4">
           <LogoMark size={28} />

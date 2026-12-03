@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../lib/auth";
+import { useTheme, type ThemePref } from "../lib/theme";
 import { useAccount, useProfile } from "../lib/queries";
 import { Icon, LogoMark, type IconName } from "./icons";
 import { VerifyBanner } from "./VerifyBanner";
@@ -19,6 +20,32 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/progress", label: "Progress", icon: "chart" },
   { to: "/settings", label: "Settings", icon: "sliders" }
 ];
+
+function ThemeSwitch() {
+  const { pref, choose } = useTheme();
+  const options: { id: ThemePref; label: string; icon: IconName }[] = [
+    { id: "system", label: "Match system", icon: "monitor" },
+    { id: "light", label: "Light", icon: "sun" },
+    { id: "dark", label: "Dark", icon: "moon" }
+  ];
+  return (
+    <div role="group" aria-label="Theme" className="flex rounded-xl bg-wash p-1">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          aria-label={o.label}
+          aria-pressed={pref === o.id}
+          title={o.label}
+          onClick={() => choose(o.id)}
+          className={`flex flex-1 items-center justify-center rounded-lg py-1.5 transition-colors ${pref === o.id ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`}
+        >
+          <Icon name={o.icon} size={16} />
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function Footer() {
   return (
@@ -43,7 +70,7 @@ export function AppShell() {
       </a>
 
       {/* Desktop: a fixed side rail, so the account never competes with the page. */}
-      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-white px-5 py-7 md:flex">
+      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-surface px-5 py-7 md:flex">
         <Link to="/" className="flex items-center gap-2.5 px-2">
           <LogoMark size={30} />
           <span className="text-lg font-semibold tracking-tight">NutriTrack</span>
@@ -51,7 +78,7 @@ export function AppShell() {
 
         <Link
           to="/quick-add"
-          className="mt-8 flex items-center justify-center gap-2 rounded-xl bg-pine px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-pine-deep"
+          className="mt-8 flex items-center justify-center gap-2 rounded-xl bg-pine px-4 py-2.5 text-sm font-semibold text-on-pine transition-colors hover:bg-pine-deep"
         >
           <Icon name="zap" size={16} />
           Quick add
@@ -76,21 +103,26 @@ export function AppShell() {
         </nav>
 
         <div className="mt-auto border-t border-line pt-5">
-          <p className="truncate px-2 text-sm text-ink" title={label}>
-            {label}
-          </p>
-          <button
-            onClick={() => logout()}
-            className="mt-1 w-full rounded-xl px-2 py-2 text-left text-sm text-ink-soft transition-colors hover:bg-wash hover:text-ink"
-          >
-            Log out
-          </button>
+          <ThemeSwitch />
+          <div className="mt-4 flex items-center gap-3 px-1">
+            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-mark text-sm font-semibold text-pine">
+              {(label[0] ?? "?").toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-ink" title={label}>
+                {label}
+              </p>
+              <button onClick={() => logout()} className="text-xs text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+                Log out
+              </button>
+            </div>
+          </div>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-col">
         {/* Phones: a slim top bar and a bottom tab bar. */}
-        <header className="flex items-center justify-between border-b border-line bg-white px-5 py-3 md:hidden">
+        <header className="flex items-center justify-between border-b border-line bg-surface px-5 py-3 md:hidden">
           <Link to="/" className="flex items-center gap-2">
             <LogoMark size={26} />
             <span className="font-semibold tracking-tight">NutriTrack</span>
@@ -107,7 +139,7 @@ export function AppShell() {
         </main>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-white/95 backdrop-blur md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface/95 backdrop-blur md:hidden">
         {NAV_ITEMS.map((item) => (
           <NavLink
             key={item.to}

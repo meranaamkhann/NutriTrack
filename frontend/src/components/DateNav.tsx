@@ -4,13 +4,13 @@ import { Icon } from "./icons";
 export function DateNav({ date, onChange }: { date: string; onChange: (date: string) => void }) {
   const today = todayString();
   const isToday = date === today;
-  const btn = "flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:bg-wash disabled:opacity-30";
+  const btn = "flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-wash disabled:opacity-30";
   return (
     <div className="flex items-center gap-2">
       <button className={btn} onClick={() => onChange(addDays(date, -1))} aria-label="Previous day">
         <Icon name="chevron-left" size={18} />
       </button>
-      <label className="relative flex h-10 min-w-36 cursor-pointer items-center justify-center rounded-full border border-line bg-white px-4 text-sm font-medium text-ink transition-colors hover:bg-wash">
+      <label className="relative flex h-10 min-w-36 cursor-pointer items-center justify-center rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-wash">
         <span>{formatDayLabel(date)}</span>
         <input
           type="date"

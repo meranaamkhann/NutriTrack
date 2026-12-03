@@ -8,6 +8,7 @@ import { useToast } from "../lib/toast";
 import type { Diary, DiaryEntry, MealType } from "../lib/types";
 import { Button, ErrorText } from "../components/ui";
 import { DateNav } from "../components/DateNav";
+import { WeekStrip } from "../components/WeekStrip";
 import { SummaryHero } from "../components/SummaryHero";
 import { Skeleton } from "../components/Skeleton";
 import { AddPanel } from "../components/diary/AddPanel";
@@ -75,6 +76,14 @@ export function Dashboard() {
           }}
         />
       </div>
+
+      <WeekStrip
+        date={date}
+        onChange={(d) => {
+          setDate(d);
+          setAdding(null);
+        }}
+      />
 
       {diaryQuery.isError && <ErrorText>Couldn't load this day. Check your connection and try again.</ErrorText>}
 

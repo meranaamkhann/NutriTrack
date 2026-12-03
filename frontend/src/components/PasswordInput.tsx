@@ -8,7 +8,7 @@ export function PasswordInput({ className = "", ...props }: Omit<InputHTMLAttrib
       <input
         {...props}
         type={visible ? "text" : "password"}
-        className={`w-full rounded-xl border border-line bg-white py-2.5 pl-3.5 pr-11 text-sm outline-none transition-colors hover:border-ink-soft/40 focus:border-pine focus:ring-2 focus:ring-pine/20 ${className}`}
+        className={`w-full rounded-xl border border-line bg-surface py-2.5 pl-3.5 pr-11 text-sm outline-none transition-colors hover:border-ink-soft/40 focus:border-pine focus:ring-2 focus:ring-pine/20 ${className}`}
       />
       <button
         type="button"

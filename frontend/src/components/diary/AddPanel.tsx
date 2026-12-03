@@ -4,7 +4,10 @@ import { loggedAtFor } from "../../lib/dates";
 import { formatAmount, kcal, unitLabel } from "../../lib/format";
 import { useAddFoodLog, useFoodSearch, useLogRecipe, useRecentFoods, useRecipes } from "../../lib/queries";
 import type { Food, MealType, Recipe } from "../../lib/types";
-import { Button, ErrorText, Field, Input, Panel, Select } from "../ui";
+import { Icon } from "../icons";
+import { NutritionLabel } from "../NutritionLabel";
+import { Sheet } from "../Sheet";
+import { Button, ErrorText, Field, Input, Select } from "../ui";
 import { MEALS, MEAL_LABELS } from "./meals";
 
 type Mode = "foods" | "recipes";
@@ -22,21 +25,16 @@ export function AddPanel({
 }) {
   const [mode, setMode] = useState<Mode>("foods");
   const seg = (active: boolean) =>
-    `rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`;
+    `rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${active ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`;
 
   return (
-    <Panel className="mb-6">
-      <div className="mb-4 flex items-center justify-between">
-        <div className="inline-flex rounded-xl bg-wash p-1" role="tablist">
-          <button role="tab" aria-selected={mode === "foods"} className={seg(mode === "foods")} onClick={() => setMode("foods")}>
-            Foods
-          </button>
-          <button role="tab" aria-selected={mode === "recipes"} className={seg(mode === "recipes")} onClick={() => setMode("recipes")}>
-            Recipes
-          </button>
-        </div>
-        <button onClick={onClose} className="text-sm font-medium text-pine underline underline-offset-4">
-          Close
+    <Sheet title={`Add to ${MEAL_LABELS[initialMeal].toLowerCase()}`} onClose={onClose}>
+      <div className="mb-5 inline-flex rounded-xl bg-wash p-1" role="tablist">
+        <button role="tab" aria-selected={mode === "foods"} className={seg(mode === "foods")} onClick={() => setMode("foods")}>
+          Foods
+        </button>
+        <button role="tab" aria-selected={mode === "recipes"} className={seg(mode === "recipes")} onClick={() => setMode("recipes")}>
+          Recipes
         </button>
       </div>
       {mode === "foods" ? (
@@ -44,7 +42,7 @@ export function AddPanel({
       ) : (
         <RecipeAdder date={date} initialMeal={initialMeal} onDone={onDone} />
       )}
-    </Panel>
+    </Sheet>
   );
 }
 
@@ -73,14 +71,12 @@ function FoodAdder({ date, initialMeal, onDone }: { date: string; initialMeal: M
 
   function choose(food: Food) {
     setSelected(food);
-    setQuery(food.name);
     setQuantity(String(Number(food.servingSize)));
   }
 
   const showingRecent = !debounced && (recent.data?.length ?? 0) > 0;
   const results = debounced ? search.data ?? [] : showingRecent ? recent.data ?? [] : search.data ?? [];
   const qty = Number(quantity);
-  const preview = selected && qty > 0 ? (Number(selected.calories) * qty) / Number(selected.servingSize) : null;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -98,64 +94,128 @@ function FoodAdder({ date, initialMeal, onDone }: { date: string; initialMeal: M
     );
   }
 
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <ErrorText>{error}</ErrorText>
-      <Field label="Search foods">
-        <Input value={query} onChange={(e) => onQuery(e.target.value)} placeholder="e.g. chicken breast" autoFocus />
-      </Field>
+  if (selected) {
+    const base = Number(selected.servingSize);
+    const ratio = qty > 0 && base > 0 ? qty / base : 0;
+    const totals = {
+      calories: Number(selected.calories) * ratio,
+      proteinG: Number(selected.proteinG) * ratio,
+      carbG: Number(selected.carbG) * ratio,
+      fatG: Number(selected.fatG) * ratio
+    };
+    const step = base >= 25 ? 5 : 0.5;
+    const setQty = (n: number) => setQuantity(String(Math.max(step, Math.round(n * 100) / 100)));
 
-      {!selected && (
+    return (
+      <form onSubmit={submit} className="flex flex-col gap-5">
+        <button type="button" onClick={() => setSelected(null)} className="-ml-1 flex items-center gap-1 self-start rounded-lg px-1 py-0.5 text-sm font-medium text-pine hover:bg-mark">
+          <Icon name="chevron-left" size={16} />
+          Back to results
+        </button>
         <div>
-          <p className="mb-2 text-sm font-semibold text-ink">
-            {debounced ? "Results" : showingRecent ? "Recent" : "Your foods"}
+          <h3 className="font-display text-3xl leading-tight">{selected.name}</h3>
+          <p className="mt-1 text-sm text-ink-soft">
+            {selected.brand ? `${selected.brand}. ` : ""}Serving: {formatAmount(base, selected.servingUnit)}
           </p>
-          {results.length === 0 ? (
-            <p className="rounded-sm border border-dashed border-line px-3 py-4 text-center text-sm text-ink-soft">
-              {debounced ? "No match. Create it on the Foods page first." : "No foods yet. Create one on the Foods page."}
-            </p>
-          ) : (
-            <div className="divide-y divide-line rounded-sm border border-line">
-              {results.map((food) => (
+        </div>
+        <ErrorText>{error}</ErrorText>
+        <NutritionLabel totals={totals} caption={qty > 0 ? `For ${formatAmount(qty, selected.servingUnit)}` : "Enter an amount"} />
+
+        <div>
+          <p className="mb-2 text-sm font-medium">Amount ({unitLabel(selected.servingUnit)})</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center overflow-hidden rounded-xl border border-line">
+              <button type="button" aria-label="Decrease amount" onClick={() => setQty(qty - step)} className="flex h-11 w-11 items-center justify-center text-ink-soft hover:bg-wash hover:text-ink">
+                <Icon name="minus" size={16} />
+              </button>
+              <input
+                type="number"
+                min="0.1"
+                step="0.1"
+                required
+                aria-label={`Amount in ${unitLabel(selected.servingUnit)}`}
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                className="h-11 w-24 border-x border-line bg-surface text-center text-base font-semibold outline-none focus:bg-mark-tint"
+              />
+              <button type="button" aria-label="Increase amount" onClick={() => setQty(qty + step)} className="flex h-11 w-11 items-center justify-center text-ink-soft hover:bg-wash hover:text-ink">
+                <Icon name="plus" size={16} />
+              </button>
+            </div>
+            <div className="flex gap-2">
+              {[0.5, 1, 2].map((f) => (
                 <button
+                  key={f}
                   type="button"
-                  key={food.id}
-                  onClick={() => choose(food)}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-wash"
+                  onClick={() => setQty(base * f)}
+                  className="rounded-full border border-line px-3 py-1.5 text-sm text-ink-soft transition-colors hover:bg-wash hover:text-ink"
                 >
-                  <span className="truncate font-medium text-ink">{food.name}</span>
-                  <span className="shrink-0 text-xs text-ink-soft">
-                    {kcal(Number(food.calories))} kcal, {formatAmount(Number(food.servingSize), food.servingUnit)}
-                  </span>
+                  {f === 0.5 ? "½ serving" : f === 1 ? "1 serving" : `${f} servings`}
                 </button>
               ))}
             </div>
-          )}
+          </div>
         </div>
-      )}
 
-      {selected && (
-        <div className="flex flex-wrap items-end gap-4">
-          <Field label={`Amount (${unitLabel(selected.servingUnit)})`}>
-            <Input type="number" min="0.1" step="0.1" required value={quantity} onChange={(e) => setQuantity(e.target.value)} className="w-28" />
-          </Field>
-          <Field label="Meal">
-            <Select value={meal} onChange={(e) => setMeal(e.target.value as MealType)}>
-              {MEALS.map((m) => (
-                <option key={m} value={m}>
-                  {MEAL_LABELS[m]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {preview !== null && <p className="pb-2 text-sm font-medium text-ink">≈ {kcal(preview)} kcal</p>}
+        <div>
+          <p className="mb-2 text-sm font-medium">Meal</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Meal">
+            {MEALS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={meal === m}
+                onClick={() => setMeal(m)}
+                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${meal === m ? "bg-pine text-on-pine" : "border border-line text-ink-soft hover:bg-wash hover:text-ink"}`}
+              >
+                {MEAL_LABELS[m]}
+              </button>
+            ))}
+          </div>
         </div>
-      )}
 
-      <Button type="submit" disabled={!selected || !(qty > 0) || addLog.isPending}>
-        {addLog.isPending ? "Adding…" : "Add to diary"}
-      </Button>
-    </form>
+        <Button type="submit" disabled={!(qty > 0) || addLog.isPending} className="w-full">
+          {addLog.isPending ? "Adding…" : "Add to diary"}
+        </Button>
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="relative">
+        <Icon name="search" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
+        <Input value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search foods" aria-label="Search foods" autoFocus className="w-full pl-10" />
+      </div>
+      <div>
+        <p className="mb-2 text-sm font-medium text-ink-soft">{debounced ? "Results" : showingRecent ? "Recent" : "Your foods"}</p>
+        {results.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line px-3 py-6 text-center text-sm text-ink-soft">
+            {debounced ? "No match. Create it on the Foods page first." : "No foods yet. Create one on the Foods page."}
+          </p>
+        ) : (
+          <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
+            {results.map((food) => (
+              <button
+                type="button"
+                key={food.id}
+                onClick={() => choose(food)}
+                className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-wash"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-ink">{food.name}</span>
+                  <span className="block truncate text-xs text-ink-soft">
+                    {food.brand ? `${food.brand}, ` : ""}
+                    {formatAmount(Number(food.servingSize), food.servingUnit)}
+                  </span>
+                </span>
+                <span className="shrink-0 text-sm font-semibold text-ink">{kcal(Number(food.calories))} kcal</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -165,7 +225,7 @@ function RecipeAdder({ date, initialMeal, onDone }: { date: string; initialMeal:
 
   if (recipes.isLoading) return <p className="text-sm text-ink-soft">Loading recipes…</p>;
   if (!recipes.data?.length) {
-    return <p className="rounded-sm border border-dashed border-line px-3 py-4 text-center text-sm text-ink-soft">No recipes yet. Build one on the Recipes page.</p>;
+    return <p className="rounded-xl border border-dashed border-line px-3 py-6 text-center text-sm text-ink-soft">No recipes yet. Build one on the Recipes page.</p>;
   }
   return (
     <div className="flex flex-col gap-4">
@@ -178,7 +238,7 @@ function RecipeAdder({ date, initialMeal, onDone }: { date: string; initialMeal:
           ))}
         </Select>
       </Field>
-      <div className="divide-y divide-line rounded-sm border border-line">
+      <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
         {recipes.data.map((recipe) => (
           <RecipeRow key={recipe.id} recipe={recipe} date={date} meal={meal} onDone={onDone} />
         ))}

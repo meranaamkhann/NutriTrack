@@ -3,15 +3,15 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAt
 // A panel is a quiet white surface. Used for forms and grouped lists, not
 // wrapped around everything.
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-line bg-white p-5 ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border border-line bg-surface p-5 ${className}`}>{children}</div>;
 }
 
 type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 
 const BUTTON_STYLES: Record<ButtonVariant, string> = {
-  primary: "bg-pine text-white hover:bg-pine-deep disabled:opacity-45",
-  secondary: "border border-line bg-white text-ink hover:bg-wash disabled:opacity-50",
-  danger: "bg-alert text-white hover:brightness-95 disabled:opacity-50",
+  primary: "bg-pine text-on-pine hover:bg-pine-deep disabled:opacity-45",
+  secondary: "border border-line bg-surface text-ink hover:bg-wash disabled:opacity-50",
+  danger: "bg-alert text-on-alert hover:brightness-95 disabled:opacity-50",
   ghost: "bg-transparent text-pine hover:bg-wash disabled:opacity-50"
 };
 
@@ -39,7 +39,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 export const CONTROL =
-  "rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink-soft/40 focus:border-pine focus:ring-2 focus:ring-pine/20";
+  "rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink-soft/40 focus:border-pine focus:ring-2 focus:ring-pine/20";
 
 // className is MERGED with the base styling. Spreading props after a fixed
 // className used to replace it entirely, so any input given its own width
@@ -75,7 +75,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 
 export function EmptyState({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-white/60 px-6 py-12 text-center">
+    <div className="rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
       <p className="font-semibold text-ink">{title}</p>
       <p className="mx-auto mt-1 max-w-sm text-sm text-ink-soft">{body}</p>
     </div>
@@ -86,7 +86,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
   const tones = {
     neutral: "bg-wash text-ink-soft",
     good: "bg-mark text-pine",
-    warn: "bg-[#f6ebd3] text-[#7a5410]"
+    warn: "bg-notice text-notice-ink"
   };
   return <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
 }

@@ -12,6 +12,7 @@
 */
 @theme {
   --color-paper: #f5f6f3;
+  --color-surface: #ffffff;
   --color-wash: #edf0ec;
   --color-ink: #1b2723;
   --color-ink-soft: #5c6963;
@@ -20,16 +21,68 @@
   --color-mark-tint: #eef5f0;
   --color-pine: #1f4d3f;
   --color-pine-deep: #153a2f;
+  --color-on-pine: #ffffff;
+  --color-brand-panel: #153a2f; /* sign-in side panel: dark in both themes */
   --color-ochre: #c08a2d;
   --color-slate: #6f88a6;
   --color-alert: #b3412e;
   --color-alert-tint: #f8e8e4;
+  --color-on-alert: #ffffff;
+  --color-notice: #f6ebd3;
+  --color-notice-ink: #5c3f0a;
 
   --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-body: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
 
   /* One radius scale with a clear hierarchy: controls, panels, the hero. */
   --radius-sm: 0.75rem;
+}
+
+/* Dark theme: follows the system unless the person chose a theme explicitly. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-paper: #0e1412;
+    --color-surface: #17201d;
+    --color-wash: #202b27;
+    --color-ink: #e9efec;
+    --color-ink-soft: #9aaaa3;
+    --color-line: #29352f;
+    --color-mark: #1d3a2f;
+    --color-mark-tint: #162b23;
+    --color-pine: #6fc3a0;
+    --color-pine-deep: #8dd3b5;
+    --color-on-pine: #0c1a14;
+    --color-ochre: #d9a54a;
+    --color-slate: #8fa7c4;
+    --color-alert: #e27a66;
+    --color-alert-tint: #38201b;
+    --color-on-alert: #1d0f0b;
+    --color-notice: #362c14;
+    --color-notice-ink: #f0d9a6;
+  }
+}
+:root[data-theme="dark"] {
+  --color-paper: #0e1412;
+  --color-surface: #17201d;
+  --color-wash: #202b27;
+  --color-ink: #e9efec;
+  --color-ink-soft: #9aaaa3;
+  --color-line: #29352f;
+  --color-mark: #1d3a2f;
+  --color-mark-tint: #162b23;
+  --color-pine: #6fc3a0;
+  --color-pine-deep: #8dd3b5;
+  --color-on-pine: #0c1a14;
+  --color-ochre: #d9a54a;
+  --color-slate: #8fa7c4;
+  --color-alert: #e27a66;
+  --color-alert-tint: #38201b;
+  --color-on-alert: #1d0f0b;
+  --color-notice: #362c14;
+  --color-notice-ink: #f0d9a6;
 }
 
 body {
@@ -64,7 +117,7 @@ body {
   z-index: 100;
   border-radius: 0 0 0.75rem 0;
   background: var(--color-pine);
-  color: #fff;
+  color: var(--color-on-pine);
   padding: 0.5rem 1rem;
   font-weight: 600;
 }

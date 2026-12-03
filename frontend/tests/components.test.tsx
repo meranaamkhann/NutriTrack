@@ -58,12 +58,15 @@ describe("summary card", () => {
   it("shows calories left against the target", () => {
     renderApp(<SummaryHero totals={totals} goal={goal} />);
     expect(screen.getByText("kcal left")).toBeTruthy();
-    expect(screen.getByText((1500).toLocaleString())).toBeTruthy();
+    // shown in the ring and again as the result of goal minus food
+    expect(screen.getAllByText((1500).toLocaleString())).toHaveLength(2);
+    expect(screen.getByText("Remaining")).toBeTruthy();
   });
 
   it("switches to 'over' when the target is exceeded", () => {
     renderApp(<SummaryHero totals={{ ...totals, calories: 2300 }} goal={goal} />);
     expect(screen.getByText("kcal over")).toBeTruthy();
-    expect(screen.getByText("300")).toBeTruthy();
+    expect(screen.getAllByText("300")).toHaveLength(2);
+    expect(screen.getByText("Over")).toBeTruthy();
   });
 });

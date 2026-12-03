@@ -25,7 +25,7 @@ export function VerifyBanner() {
   }
 
   return (
-    <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-line bg-[#f6ebd3] px-4 py-2.5 text-center text-sm text-[#5c3f0a]">
+    <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-line bg-notice px-4 py-2.5 text-center text-sm text-notice-ink">
       <Icon name="alert" size={16} />
       <span>
         Please verify <strong>{email}</strong> so you can recover your account if you forget your password.

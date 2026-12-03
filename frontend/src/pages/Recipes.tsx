@@ -38,7 +38,7 @@ export function Recipes() {
       ) : recipes.length === 0 ? (
         <EmptyState title="No recipes yet" body="Create one from foods you've already added." />
       ) : (
-        <div className="divide-y divide-line rounded-sm border border-line bg-white">
+        <div className="divide-y divide-line rounded-sm border border-line bg-surface">
           {recipes.map((r) => (
             <Link
               key={r.id}

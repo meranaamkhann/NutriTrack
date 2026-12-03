@@ -19,7 +19,7 @@ export function MealSection({
 }) {
   const subtotal = entries.reduce((sum, e) => sum + e.calories, 0);
   return (
-    <section className="rounded-2xl border border-line bg-white">
+    <section className="rounded-2xl border border-line bg-surface">
       <header className="flex items-center justify-between gap-3 px-5 py-4">
         <div className="flex items-baseline gap-3">
           <h3 className="text-base font-semibold text-ink">{MEAL_LABELS[meal]}</h3>
@@ -31,7 +31,7 @@ export function MealSection({
           <button
             onClick={() => onAdd(meal)}
             aria-label={`Add to ${MEAL_LABELS[meal]}`}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-mark text-pine transition-colors hover:bg-pine hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-mark text-pine transition-colors hover:bg-pine hover:text-on-pine"
           >
             <Icon name="plus" size={18} />
           </button>

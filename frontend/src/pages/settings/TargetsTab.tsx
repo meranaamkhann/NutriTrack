@@ -101,7 +101,7 @@ export function TargetsTab() {
             <Input type="number" min="1200" max="10000" step="10" required value={calories} onChange={(e) => setCalories(e.target.value)} className="w-40" />
           </Field>
           {cal > 0 && cal < 1200 && (
-            <p className="rounded-xl bg-[#f6ebd3] px-3.5 py-2.5 text-sm text-[#5c3f0a]">Below about 1,200 kcal a day isn't generally recommended without medical supervision.</p>
+            <p className="rounded-xl bg-notice px-3.5 py-2.5 text-sm text-notice-ink">Below about 1,200 kcal a day isn't generally recommended without medical supervision.</p>
           )}
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} className="h-4 w-4 accent-ink" />
@@ -119,7 +119,7 @@ export function TargetsTab() {
             <p className="text-xs text-ink-soft">Macros will be split 30% protein, 40% carbs, 30% fat.</p>
           )}
           {macroMismatch && (
-            <p className="rounded-xl bg-[#f6ebd3] px-3.5 py-2.5 text-sm text-[#5c3f0a]">
+            <p className="rounded-xl bg-notice px-3.5 py-2.5 text-sm text-notice-ink">
               Those macros add up to about {kcal(macroKcal)} kcal, which differs from your {kcal(cal)} kcal target.
             </p>
           )}

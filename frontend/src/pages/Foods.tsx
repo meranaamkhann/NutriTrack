@@ -55,7 +55,7 @@ export function Foods() {
       ) : foods.length === 0 ? (
         <EmptyState title="No foods found" body="Try a different search, or create your own food." />
       ) : (
-        <div className="divide-y divide-line rounded-sm border border-line bg-white">
+        <div className="divide-y divide-line rounded-sm border border-line bg-surface">
           {foods.map((food) =>
             editingId === food.id ? (
               <div key={food.id} className="p-4">

@@ -8,6 +8,8 @@ import type { Weight as WeightEntry } from "../lib/types";
 import { kgToDisplay, displayToKg, weightUnitLabel } from "../lib/units";
 import { EmptyState, ErrorText, Field, Input, PageHeader, Panel, Button } from "../components/ui";
 import { ListSkeleton } from "../components/Skeleton";
+import { StatTile } from "../components/StatTile";
+import { WeightChart } from "../components/WeightChart";
 
 export function Weight() {
   const { push } = useToast();
@@ -83,15 +85,29 @@ export function Weight() {
         <ErrorText>{error}</ErrorText>
       </Panel>
 
-      {trend !== null && (
-        <p className="mb-4 text-sm text-ink-soft">
-          {trend === 0
-            ? "No change"
-            : trend > 0
-              ? `Up ${trend.toFixed(1)}${unitLabel}`
-              : `Down ${Math.abs(trend).toFixed(1)}${unitLabel}`}{" "}
-          over this period
-        </p>
+      {entries.length > 0 && (
+        <>
+          <div className="mb-6 grid grid-cols-3 gap-6">
+            <StatTile label="Current" value={`${kgToDisplay(Number(entries[0].weightKg), unitPref)} ${unitLabel}`} hint={formatShortDate(entries[0].recordedAt)} />
+            <StatTile
+              label="Change"
+              value={trend === null ? "No change yet" : `${trend > 0 ? "+" : trend < 0 ? "−" : ""}${Math.abs(trend).toFixed(1)} ${unitLabel}`}
+              hint={trend === null ? "Log a second entry" : "over this period"}
+            />
+            <StatTile
+              label="Goal"
+              value={profileQuery.data?.targetWeightKg ? `${kgToDisplay(Number(profileQuery.data.targetWeightKg), unitPref)} ${unitLabel}` : "Not set"}
+              hint={profileQuery.data?.targetWeightKg ? undefined : "Add one in Settings"}
+            />
+          </div>
+          <Panel className="mb-8">
+            <WeightChart
+              points={[...entries].reverse().map((e) => ({ date: e.recordedAt.slice(0, 10), value: kgToDisplay(Number(e.weightKg), unitPref) }))}
+              goal={profileQuery.data?.targetWeightKg ? kgToDisplay(Number(profileQuery.data.targetWeightKg), unitPref) : null}
+              unit={unitLabel}
+            />
+          </Panel>
+        </>
       )}
 
       {weightsQuery.isLoading ? (
@@ -99,7 +115,7 @@ export function Weight() {
       ) : entries.length === 0 ? (
         <EmptyState title="No weight entries yet" body="Log your weight above to start tracking trends." />
       ) : (
-        <div className="divide-y divide-line rounded-sm border border-line bg-white">
+        <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
           {entries.map((entry) => (
             <div key={entry.id} className="flex items-center justify-between px-4 py-3">
               <span className="text-sm text-ink">{formatShortDate(entry.recordedAt)}</span>
