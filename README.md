@@ -1,415 +1,242 @@
-NutriTrack
-
-A full-stack nutrition and calorie tracking application built to make everyday food tracking, goal management, and nutritional progress easier to understand.
-
-NutriTrack helps users track their daily calorie intake, monitor macronutrients, manage food and recipe logs, and follow their nutrition goals through a centralized dashboard.
-
-The application combines a React-based frontend with a TypeScript backend and PostgreSQL database, with additional support for AI-assisted food logging.
-
-Features
-
-Nutrition & Food Tracking
-
-Daily calorie and macronutrient tracking.
-
-Food search and nutritional information.
-
-Log meals with quantities and individual serving units.
-
-Organize food entries by meal: Breakfast, Lunch, Dinner, and Snacks.
-
-Edit and delete previously logged entries.
-
-Navigate between dates to review historical food logs.
-
-Quickly reuse recently logged foods.
-
-Personalized Nutrition Goals
-
-Calculate estimated calorie requirements using BMR and TDEE.
-
-Guided onboarding to establish initial nutrition targets.
-
-Support for weight loss, maintenance, and other nutrition goals.
-
-Customize daily calorie targets manually.
-
-Maintain historical records of goal changes.
-
-Recipes & AI-Assisted Logging
-
-Create and manage custom recipes.
-
-Calculate nutritional values for recipes.
-
-Add recipes directly to the daily food diary.
-
-AI-assisted food logging through natural-language input.
-
-Review AI-generated food entries before saving them.
-
-Progress Monitoring
-
-Track body weight over time.
-
-Monitor calorie and macronutrient trends.
-
-Review historical nutrition records.
-
-Export personal tracking data.
-
-Authentication & Account Management
-
-User registration and login.
-
-JWT-based authentication and session management.
-
-Secure password hashing using Argon2id.
-
-Email verification and password reset.
-
-Change email address and password.
-
-View and manage active sessions.
-
-Account deletion with re-authentication.
-
-Admin-level access controls and audit logging.
-
-Application Experience
-
-Responsive React interface.
-
-Cached server state using TanStack Query.
-
-Optimistic updates with rollback on failed requests.
-
-Loading skeletons and toast notifications.
-
-Metric and imperial unit preferences.
-
-Tech Stack
-
-Layer
-
-Technologies
-
-Frontend
-
-React 19, TypeScript, Vite
-
-Styling
-
-Tailwind CSS 4
-
-Routing
-
-React Router
-
-Data Fetching
-
-TanStack Query
-
-Backend
-
-Node.js, Express.js, TypeScript
-
-Database
-
-PostgreSQL
-
-ORM
-
-Drizzle ORM
-
-Authentication
-
-JWT, Argon2id
-
-Validation
-
-Zod
-
-Email
-
-Nodemailer, SMTP
-
-AI Integration
-
-Anthropic API
-
-Rate Limiting
-
-Express Rate Limit, Redis
-
-Testing
-
-Vitest, Supertest, React Testing Library
-
-Development
-
-Git, Docker
-
-Project Structure
-
+# NutriTrack
+
+A nutrition and calorie tracking application built with React, TypeScript, Node.js, and PostgreSQL.
+
+NutriTrack is a full-stack project focused on making everyday nutrition tracking easier. It brings food logging, calorie tracking, personalized nutrition goals, recipe management, and weight tracking together in one place.
+
+The idea behind the project was to build something practical while working with real-world application requirements such as authentication, database management, API design, and secure handling of user data.
+
+## Features
+
+### Food & Nutrition Tracking
+- Log daily meals and keep track of calorie intake.
+- Track macronutrients including protein, carbohydrates, and fats.
+- Search for food items and view their nutritional information.
+- Organize entries into breakfast, lunch, dinner, and snacks.
+- Edit or remove previously logged meals.
+- Review food logs from previous dates.
+
+### Goals & Progress
+- Set daily calorie and macronutrient targets.
+- Calculate estimated calorie requirements using BMR and TDEE.
+- Choose nutrition goals based on individual requirements.
+- Record body weight and monitor changes over time.
+- View historical nutrition and progress data.
+
+### Recipes & Food Management
+- Create and manage custom recipes.
+- Track the nutritional composition of recipes.
+- Add saved recipes to daily food logs.
+- Reuse recently logged food items.
+
+### Additional Features
+- AI-assisted food logging through the Anthropic API.
+- User registration, login, and email verification.
+- Password reset and account management.
+- Session management and authentication controls.
+- Export personal nutrition data.
+- Responsive interface for different screen sizes.
+
+## Tech Stack
+
+**Frontend**
+- React 19
+- TypeScript
+- Vite
+- Tailwind CSS
+- TanStack Query
+- React Router
+
+**Backend**
+- Node.js
+- Express.js
+- TypeScript
+- Drizzle ORM
+- Zod
+
+**Database & Security**
+- PostgreSQL
+- JWT authentication
+- Argon2id password hashing
+- Refresh token rotation
+- Redis-backed rate limiting
+
+**Other Tools**
+- Docker
+- Nginx
+- Vitest
+- Supertest
+- React Testing Library
+- Git and GitHub
+
+## Project Structure
+
+```text
 NutriTrack/
-│
+├── .github/
+│   └── workflows/
 ├── backend/
 │   ├── src/
-│   │   ├── db/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   └── server.ts
 │   ├── drizzle/
 │   ├── tests/
-│   ├── .env.example
 │   └── package.json
-│
 ├── frontend/
 │   ├── src/
 │   ├── tests/
-│   ├── package.json
-│   └── vite.config.ts
-│
+│   └── package.json
 ├── docs/
-│   └── SECURITY.md
-│
+│   ├── SECURITY.md
+│   └── FRONTEND-REDESIGN.md
+├── .env.example
+├── docker-compose.prod.yml
 └── README.md
+```
 
-Getting Started
+## Getting Started
 
-Follow these steps to run NutriTrack locally.
+Want to run NutriTrack locally? Follow the steps below.
 
-Prerequisites
+### Prerequisites
 
 Make sure you have the following installed:
 
-Node.js
+- Node.js and npm
+- PostgreSQL or Docker
+- Git
 
-npm
+### 1. Clone the repository
 
-PostgreSQL or Docker
-
-Git
-
-1. Clone the repository
-
+```bash
 git clone https://github.com/meranaamkhann/NutriTrack.git
 cd NutriTrack
+```
 
-2. Configure the database and backend
+### 2. Set up the backend
 
-Navigate to the backend directory:
-
+```bash
 cd backend
+npm install
+```
 
-Start the PostgreSQL database using Docker Compose:
+Create a `.env` file using the example configuration:
 
-docker compose up -d
-
-Alternatively, configure an existing PostgreSQL instance using the settings documented in .env.example.
-
-Create your environment file:
-
-cp .env.example .env
-
-On Windows PowerShell, use:
-
+**Windows PowerShell**
+```powershell
 Copy-Item .env.example .env
+```
 
-Configure the required environment variables in .env. Generate a secure JWT access secret rather than using a placeholder:
+**Linux / macOS**
+```bash
+cp .env.example .env
+```
 
+Configure the required environment variables in `backend/.env`, including your database connection and authentication secrets.
+
+Generate a secure JWT secret if needed:
+
+```bash
 openssl rand -hex 32
+```
 
-Install dependencies:
+Start PostgreSQL using Docker Compose if you are using the provided local database configuration:
 
-npm install
+```bash
+docker compose up -d
+```
 
-Generate database migrations and apply them:
+Run database migrations:
 
-npm run db:generate
+```bash
 npm run db:migrate
+```
 
-Start the backend development server:
+If you want to populate the database with initial data:
 
+```bash
+npm run db:seed
+```
+
+Start the backend:
+
+```bash
 npm run dev
+```
 
-The backend runs at:
+The backend will be available at `http://localhost:4000`.
 
-http://localhost:4000
+### 3. Set up the frontend
 
-3. Configure the frontend
+Open another terminal:
 
-Open a separate terminal:
-
+```bash
 cd frontend
 npm install
 npm run dev
+```
 
-The frontend development server runs at:
+The frontend will be available at `http://localhost:5173`.
 
-http://localhost:5173
+You can now open the application in your browser.
 
-Open the URL in your browser, register an account, and start using NutriTrack.
+**Note:** Some features, such as email verification and password reset, require SMTP configuration. When SMTP is not configured, development links are printed in the backend console. AI-assisted logging also requires the relevant API configuration.
 
-Note: For local development, email verification and password-reset links are printed in the backend console when SMTP is not configured. Refer to backend/.env.example for optional email and AI provider configuration.
+## Running Tests
 
-Available Scripts
+NutriTrack includes separate test suites for the frontend and backend.
 
-Backend
+**Backend tests**
 
-Command
-
-Description
-
-npm run dev
-
-Start development server
-
-npm run build
-
-Compile TypeScript
-
-npm start
-
-Start compiled server
-
-npm test
-
-Run backend tests
-
-npm run db:generate
-
-Generate database migrations
-
-npm run db:migrate
-
-Apply database migrations
-
-npm run db:studio
-
-Open Drizzle Studio
-
-npm run db:seed
-
-Seed database
-
-Frontend
-
-Command
-
-Description
-
-npm run dev
-
-Start Vite development server
-
-npm run build
-
-Type-check and build frontend
-
-npm run preview
-
-Preview production build
-
-npm run test
-
-Run frontend tests
-
-npm run lint
-
-Run Oxlint
-
-Testing
-
-Testing is included on both the frontend and backend.
-
-The test suites cover areas such as:
-
-Nutrition calculations and goal management.
-
-Authentication and session handling.
-
-Food and recipe logging.
-
-Data ownership and authorization.
-
-Duplicate submission protection.
-
-API validation and error handling.
-
-Frontend interactions and user workflows.
-
-The project's security documentation currently records 92 passing backend tests and 36 passing frontend tests.
-
-Run the test suites independently:
-
+```bash
 cd backend
 npm test
+```
 
+**Frontend tests**
+
+```bash
 cd frontend
 npm test
+```
 
-Security Considerations
+Additional frontend checks:
 
-Security has been considered throughout the application, particularly around authentication, user data, and API access.
+```bash
+npm run lint
+npx tsc -b
+```
 
-Some implemented protections include:
+## Some Technical Decisions
 
-Argon2id password hashing.
+A few parts of NutriTrack were particularly interesting to work on:
 
-HttpOnly and SameSite refresh-token cookies.
+- **Authentication:** Implemented access and refresh token handling, hashed refresh tokens, token rotation, and session management.
+- **Historical nutrition data:** Food and recipe entries retain nutritional snapshots so that changes to existing items do not unexpectedly alter previous food logs.
+- **Duplicate request handling:** Database-level idempotency helps prevent duplicate entries when requests are retried.
+- **Data validation:** Zod is used to validate incoming API data, while ownership checks help protect user-specific resources.
+- **Deployment:** Docker and Nginx configurations are included for running the application in a production-oriented environment.
 
-Input validation and sanitization.
+## What's Next?
 
-Database-level duplicate submission protection.
+There are still areas I'd like to improve as the project evolves:
 
-Account-level login protection and rate limiting.
+- Expand the food database and nutritional information.
+- Improve AI-assisted food logging.
+- Add more detailed nutrition analytics and visualizations.
+- Improve deployment monitoring and database backup strategies.
+- Continue strengthening application security and testing.
 
-Ownership checks for user-specific resources.
+## Security
 
-Administrative audit logging.
+Security-related implementation details and known limitations are documented separately in [SECURITY.md](docs/SECURITY.md).
 
-Protection against sensitive information appearing in application logs.
+## Author
 
-For a more detailed breakdown of security decisions, resolved findings, and remaining considerations, see SECURITY.md.
-
-Current Limitations
-
-NutriTrack is an actively developed project. Some integrations and production-readiness requirements still need additional verification.
-
-The Anthropic integration has not yet been validated against a live AI provider.
-
-Redis-backed rate limiting requires testing against a real Redis deployment.
-
-Automated database backups and production monitoring are not included.
-
-Two-factor authentication is not currently implemented.
-
-Independent penetration testing has not been conducted.
-
-Future Improvements
-
-Potential areas for further development include:
-
-More comprehensive nutrition analytics.
-
-Additional food database integrations.
-
-Expanded nutritional recommendations.
-
-Improved AI-assisted meal recognition and logging.
-
-Production deployment monitoring and infrastructure improvements.
-
-Author
-
-Asad Khan
+**Asad Khan**
 
 B.Tech Information Technology
 
-GitHub: @meranaamkhann
+[GitHub](https://github.com/meranaamkhann) | [LinkedIn](https://www.linkedin.com/in/meranaamkhann/)
 
-LinkedIn: Asad Khan
+---
 
-NutriTrack is a personal full-stack development project focused on building a practical nutrition tracking application while exploring backend engineering, database design, authentication, API development, and frontend application architecture.
+NutriTrack is an independently developed project built to explore full-stack development, backend engineering, database design, and the practical challenges of building a complete application.
