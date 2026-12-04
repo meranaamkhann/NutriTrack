@@ -1,8 +1,10 @@
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { useTheme, type ThemePref } from "../lib/theme";
 import { useAccount, useProfile } from "../lib/queries";
 import { Icon, LogoMark, type IconName } from "./icons";
+import { Sheet } from "./Sheet";
 import { VerifyBanner } from "./VerifyBanner";
 
 interface NavItem {
@@ -12,14 +14,43 @@ interface NavItem {
   end?: boolean;
 }
 
-const NAV_ITEMS: NavItem[] = [
+// What you do every day.
+const NAV_MAIN: NavItem[] = [
   { to: "/", label: "Diary", icon: "calendar", end: true },
   { to: "/foods", label: "Foods", icon: "apple" },
   { to: "/recipes", label: "Recipes", icon: "book" },
   { to: "/weight", label: "Weight", icon: "activity" },
-  { to: "/progress", label: "Progress", icon: "chart" },
+  { to: "/progress", label: "Progress", icon: "chart" }
+];
+
+// You and your account.
+const NAV_YOU: NavItem[] = [
+  { to: "/profile", label: "Profile", icon: "user" },
+  { to: "/targets", label: "Daily targets", icon: "target" },
+  { to: "/security", label: "Security", icon: "shield" },
   { to: "/settings", label: "Settings", icon: "sliders" }
 ];
+
+// Phones have room for four tabs plus "More".
+const NAV_TABS: NavItem[] = [NAV_MAIN[0], NAV_MAIN[1], NAV_MAIN[2], NAV_MAIN[4]];
+const NAV_MORE: NavItem[] = [NAV_MAIN[3], ...NAV_YOU];
+
+function SideLink({ item }: { item: NavItem }) {
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      className={({ isActive }) =>
+        `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+          isActive ? "bg-mark text-pine" : "text-ink-soft hover:bg-wash hover:text-ink"
+        }`
+      }
+    >
+      <Icon name={item.icon} size={18} />
+      {item.label}
+    </NavLink>
+  );
+}
 
 function ThemeSwitch() {
   const { pref, choose } = useTheme();
@@ -62,6 +93,9 @@ export function AppShell() {
   const account = useAccount();
   const profile = useProfile();
   const label = profile.data?.displayName?.trim() || account.data?.email || "";
+  const [moreOpen, setMoreOpen] = useState(false);
+  const { pathname } = useLocation();
+  const moreActive = NAV_MORE.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[16rem_1fr]">
@@ -85,20 +119,14 @@ export function AppShell() {
         </Link>
 
         <nav className="mt-6 flex flex-col gap-0.5" aria-label="Main">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                  isActive ? "bg-mark text-pine" : "text-ink-soft hover:bg-wash hover:text-ink"
-                }`
-              }
-            >
-              <Icon name={item.icon} size={18} />
-              {item.label}
-            </NavLink>
+          {NAV_MAIN.map((item) => (
+            <SideLink key={item.to} item={item} />
+          ))}
+        </nav>
+
+        <nav className="mt-5 flex flex-col gap-0.5 border-t border-line pt-5" aria-label="Account">
+          {NAV_YOU.map((item) => (
+            <SideLink key={item.to} item={item} />
           ))}
         </nav>
 
@@ -140,7 +168,7 @@ export function AppShell() {
       </div>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface/95 backdrop-blur md:hidden">
-        {NAV_ITEMS.map((item) => (
+        {NAV_TABS.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
@@ -153,7 +181,42 @@ export function AppShell() {
             {item.label}
           </NavLink>
         ))}
+        <button
+          type="button"
+          onClick={() => setMoreOpen(true)}
+          aria-haspopup="dialog"
+          className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${moreActive ? "text-pine" : "text-ink-soft"}`}
+        >
+          <Icon name="more" size={20} />
+          More
+        </button>
       </nav>
+
+      {moreOpen && (
+        <Sheet title="More" onClose={() => setMoreOpen(false)}>
+          <nav aria-label="More" className="flex flex-col gap-0.5">
+            {NAV_MORE.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => setMoreOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-xl px-3 py-3 text-base font-medium transition-colors ${isActive ? "bg-mark text-pine" : "text-ink hover:bg-wash"}`
+                }
+              >
+                <Icon name={item.icon} size={20} />
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="mt-6 border-t border-line pt-5">
+            <ThemeSwitch />
+            <button onClick={() => logout()} className="mt-4 w-full rounded-xl border border-line px-4 py-3 text-sm font-medium text-ink hover:bg-wash">
+              Log out
+            </button>
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }

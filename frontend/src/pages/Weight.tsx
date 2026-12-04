@@ -97,7 +97,7 @@ export function Weight() {
             <StatTile
               label="Goal"
               value={profileQuery.data?.targetWeightKg ? `${kgToDisplay(Number(profileQuery.data.targetWeightKg), unitPref)} ${unitLabel}` : "Not set"}
-              hint={profileQuery.data?.targetWeightKg ? undefined : "Add one in Settings"}
+              hint={profileQuery.data?.targetWeightKg ? undefined : "Add one in Profile"}
             />
           </div>
           <Panel className="mb-8">

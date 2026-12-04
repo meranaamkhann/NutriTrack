@@ -95,7 +95,7 @@ export function SummaryHero({ totals, goal }: { totals: Totals; goal: DiaryGoal 
         {goal ? (
           <>
             <Badge tone="neutral">{goal.source === "MANUAL" ? "Your own target" : "Calculated estimate"}</Badge>
-            <Link to="/settings?tab=targets" className="font-medium text-pine underline underline-offset-4 hover:text-pine-deep">
+            <Link to="/targets" className="font-medium text-pine underline underline-offset-4 hover:text-pine-deep">
               Change
             </Link>
           </>
