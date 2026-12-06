@@ -1,4 +1,4 @@
-import { eq, and, or, isNull, ilike, desc } from "drizzle-orm";
+import { eq, and, or, isNull, ilike, desc, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { foods, foodLogs, recipeIngredients } from "../../db/schema.js";
 import { AppError } from "../../utils/AppError.js";
@@ -48,7 +48,23 @@ export async function searchFoods(userId: string, opts: { q?: string; limit: num
   const ownership = or(eq(foods.ownerId, userId), isNull(foods.ownerId));
   const where = opts.q ? and(ownership, ilike(foods.name, `%${escapeLike(opts.q)}%`)) : ownership;
 
-  return db.select().from(foods).where(where).orderBy(foods.name).limit(opts.limit);
+  if (!opts.q) return db.select().from(foods).where(where).orderBy(foods.name).limit(opts.limit);
+
+  // With a big food database, "contains" matches alone bury the obvious result.
+  // Exact name first, then names that start with the search, then shorter names
+  // (plain "Apple" before "Apple pie filling, canned"), then alphabetical.
+  const q = opts.q.toLowerCase();
+  return db
+    .select()
+    .from(foods)
+    .where(where)
+    .orderBy(
+      sql`(lower(${foods.name}) = ${q}) desc`,
+      sql`(lower(${foods.name}) like ${escapeLike(q) + "%"}) desc`,
+      sql`length(${foods.name})`,
+      foods.name
+    )
+    .limit(opts.limit);
 }
 
 export async function getFoodById(userId: string, foodId: string) {

@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 import { AppError } from "../utils/AppError.js";
 import { logger } from "../lib/logger.js";
+import { captureError } from "../lib/monitoring.js";
 import { PG_FOREIGN_KEY_VIOLATION, PG_NUMERIC_OUT_OF_RANGE, PG_UNIQUE_VIOLATION, pgErrorCode } from "../lib/dbErrors.js";
 
 interface ForeignError {
@@ -28,6 +29,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   if (err instanceof AppError) {
     if (err.status >= 500) {
       logger.error({ err, requestId }, "internal app error");
+      captureError(err, { requestId });
     }
     res.status(err.status).json({ error: err.code, message: err.message, requestId });
     return;
@@ -60,5 +62,6 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   }
 
   logger.error({ err, requestId }, "unhandled error");
+  captureError(err, { requestId });
   res.status(500).json({ error: "INTERNAL", message: "Something went wrong", requestId });
 }

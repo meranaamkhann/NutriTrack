@@ -91,7 +91,7 @@ export function QuickAdd() {
             />
           </Field>
           <Button type="submit" disabled={parseMutation.isPending || !text.trim()}>
-            {parseMutation.isPending ? "Reading…" : "Parse"}
+            {parseMutation.isPending ? "Reading…" : "Find foods"}
           </Button>
         </form>
       </Panel>

@@ -72,7 +72,7 @@ function EmailPanel() {
 
       {!editing ? (
         <div className="mt-4">
-          <Button variant="ghost" onClick={() => setEditing(true)} className="px-0 text-ink hover:bg-transparent hover:underline">
+          <Button variant="ghost" onClick={() => setEditing(true)} className="px-0! text-ink hover:bg-transparent hover:underline">
             Change email address
           </Button>
         </div>

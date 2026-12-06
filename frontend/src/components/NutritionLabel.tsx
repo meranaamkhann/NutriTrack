@@ -3,7 +3,7 @@ import { macroSplit, type MacroTotals } from "../lib/nutrition";
 
 const round1 = (n: number) => (Math.round(n * 10) / 10).toString();
 
-export function NutritionLabel({ totals, caption }: { totals: MacroTotals; caption?: string }) {
+export function NutritionLabel({ totals, caption, fiberG }: { totals: MacroTotals; caption?: string; fiberG?: number | null }) {
   const split = macroSplit(totals);
   const rows = [
     { label: "Protein", grams: totals.proteinG, pct: split.protein, color: "var(--color-pine)" },
@@ -37,6 +37,11 @@ export function NutritionLabel({ totals, caption }: { totals: MacroTotals; capti
           </div>
         ))}
       </dl>
+      {fiberG != null && fiberG > 0 && (
+        <p className="mt-4 border-t border-line pt-3 text-sm text-ink-soft">
+          Fiber <span className="font-semibold text-ink">{round1(fiberG)} g</span>
+        </p>
+      )}
     </div>
   );
 }

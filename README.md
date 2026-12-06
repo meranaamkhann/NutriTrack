@@ -1,242 +1,105 @@
 # NutriTrack
 
-A nutrition and calorie tracking application built with React, TypeScript, Node.js, and PostgreSQL.
+A calorie and nutrition tracker: daily diary, food database, recipes, weight and progress tracking, calorie targets calculated from your profile, optional AI quick-add, data export.
 
-NutriTrack is a full-stack project focused on making everyday nutrition tracking easier. It brings food logging, calorie tracking, personalized nutrition goals, recipe management, and weight tracking together in one place.
+**Stack:** React 19 + Vite + Tailwind + TanStack Query (frontend) · Express + TypeScript + Drizzle ORM + PostgreSQL (backend) · Vitest + Supertest (tests).
 
-The idea behind the project was to build something practical while working with real-world application requirements such as authentication, database management, API design, and secure handling of user data.
-
-## Features
-
-### Food & Nutrition Tracking
-- Log daily meals and keep track of calorie intake.
-- Track macronutrients including protein, carbohydrates, and fats.
-- Search for food items and view their nutritional information.
-- Organize entries into breakfast, lunch, dinner, and snacks.
-- Edit or remove previously logged meals.
-- Review food logs from previous dates.
-
-### Goals & Progress
-- Set daily calorie and macronutrient targets.
-- Calculate estimated calorie requirements using BMR and TDEE.
-- Choose nutrition goals based on individual requirements.
-- Record body weight and monitor changes over time.
-- View historical nutrition and progress data.
-
-### Recipes & Food Management
-- Create and manage custom recipes.
-- Track the nutritional composition of recipes.
-- Add saved recipes to daily food logs.
-- Reuse recently logged food items.
-
-### Additional Features
-- AI-assisted food logging through the Anthropic API.
-- User registration, login, and email verification.
-- Password reset and account management.
-- Session management and authentication controls.
-- Export personal nutrition data.
-- Responsive interface for different screen sizes.
-
-## Tech Stack
-
-**Frontend**
-- React 19
-- TypeScript
-- Vite
-- Tailwind CSS
-- TanStack Query
-- React Router
-
-**Backend**
-- Node.js
-- Express.js
-- TypeScript
-- Drizzle ORM
-- Zod
-
-**Database & Security**
-- PostgreSQL
-- JWT authentication
-- Argon2id password hashing
-- Refresh token rotation
-- Redis-backed rate limiting
-
-**Other Tools**
-- Docker
-- Nginx
-- Vitest
-- Supertest
-- React Testing Library
-- Git and GitHub
-
-## Project Structure
-
-```text
-NutriTrack/
-├── .github/
-│   └── workflows/
-├── backend/
-│   ├── src/
-│   ├── drizzle/
-│   ├── tests/
-│   └── package.json
-├── frontend/
-│   ├── src/
-│   ├── tests/
-│   └── package.json
-├── docs/
-│   ├── SECURITY.md
-│   └── FRONTEND-REDESIGN.md
-├── .env.example
-├── docker-compose.prod.yml
-└── README.md
-```
-
-## Getting Started
-
-Want to run NutriTrack locally? Follow the steps below.
-
-### Prerequisites
-
-Make sure you have the following installed:
-
-- Node.js and npm
-- PostgreSQL or Docker
-- Git
-
-### 1. Clone the repository
+## Run it
 
 ```bash
-git clone https://github.com/meranaamkhann/NutriTrack.git
-cd NutriTrack
-```
-
-### 2. Set up the backend
-
-```bash
+# 1. Backend
 cd backend
+cp .env.example .env            # set JWT_ACCESS_SECRET: openssl rand -hex 32
+docker compose up -d            # Postgres on port 5433 (or point DATABASE_URL at your own)
 npm install
-```
-
-Create a `.env` file using the example configuration:
-
-**Windows PowerShell**
-```powershell
-Copy-Item .env.example .env
-```
-
-**Linux / macOS**
-```bash
-cp .env.example .env
-```
-
-Configure the required environment variables in `backend/.env`, including your database connection and authentication secrets.
-
-Generate a secure JWT secret if needed:
-
-```bash
-openssl rand -hex 32
-```
-
-Start PostgreSQL using Docker Compose if you are using the provided local database configuration:
-
-```bash
-docker compose up -d
-```
-
-Run database migrations:
-
-```bash
 npm run db:migrate
-```
+npm run db:seed                 # ~65 starter foods everyone can search; safe to re-run
+npm run dev                     # http://localhost:4000
 
-If you want to populate the database with initial data:
-
-```bash
-npm run db:seed
-```
-
-Start the backend:
-
-```bash
-npm run dev
-```
-
-The backend will be available at `http://localhost:4000`.
-
-### 3. Set up the frontend
-
-Open another terminal:
-
-```bash
+# 2. Frontend (separate terminal)
 cd frontend
 npm install
-npm run dev
+npm run dev                     # http://localhost:5173, proxies /api to :4000
 ```
 
-The frontend will be available at `http://localhost:5173`.
+`NODE_ENV=development` (set in `.env.example`) turns on the local conveniences below. If `NODE_ENV` is missing the server assumes **production**, which refuses to start without real SMTP settings and a real `JWT_ACCESS_SECRET`.
 
-You can now open the application in your browser.
+With no SMTP configured, verification and reset emails are printed in the backend console with a working link. In development the API also returns `devOnlyVerifyToken` from register and change-email so you can click through without email. Real email, the AI parser (`ANTHROPIC_API_KEY`) and a Redis-backed rate-limit store are all switched on in `backend/.env`; see `.env.example`.
 
-**Note:** Some features, such as email verification and password reset, require SMTP configuration. When SMTP is not configured, development links are printed in the backend console. AI-assisted logging also requires the relevant API configuration.
+**Making an admin:** there is deliberately no endpoint for it. Run
+`UPDATE users SET role = 'ADMIN' WHERE email = '...';`
 
-## Running Tests
-
-NutriTrack includes separate test suites for the frontend and backend.
-
-**Backend tests**
+## Tests
 
 ```bash
-cd backend
-npm test
+cd backend  && npm test        # 119 tests against a real Postgres (database nutritrack_test)
+cd frontend && npm test        # 62 tests
+cd frontend && npm run lint && npx tsc -b
+cd e2e      && npx playwright test   # 6 browser journeys (needs the backend built and an e2e database; see e2e/playwright.config.ts)
 ```
 
-**Frontend tests**
+## How it's built
+
+- **Ownership checks live in the service layer**, not only in controllers or the UI.
+- **History is never rewritten.** Food and recipe logs snapshot their nutrition when written, and calorie goals are appended to `goals_history`. Editing a food or a recipe changes future logs only.
+- **Duplicate submissions are stopped by the database** (unique `(user, idempotency key)`), not by a check-then-insert.
+- **Sessions:** short-lived access token held in memory; a rotating, hashed, HttpOnly refresh cookie. Rotation is transactional with a 10-second grace window for the harmless case of two tabs refreshing at once; replaying a token after that revokes the whole session.
+- **No account enumeration:** register, login, lockout, resend-verification and password-reset answer the same way for known and unknown emails.
+- **Input handling:** every route validates with Zod, which strips unknown fields. Body-parser and Postgres range errors become 4xx, not 500.
+- **Why Drizzle, not Prisma:** pure npm, no engine binary download, so migrations and tests run anywhere.
+
+## Deploying
+
+Follow **[docs/DEPLOY.md](docs/DEPLOY.md)**: a step-by-step guide from an empty server to a live HTTPS site with working email, daily backups, a tested restore, error alerts and the food database import. The short version:
 
 ```bash
-cd frontend
-npm test
+cp .env.example .env     # domain, passwords, SMTP, new JWT secret (see the guide)
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-Additional frontend checks:
+Two settings must match your setup or sign-in quietly breaks: `COOKIE_PATH` (`/api/auth` by default) and `TRUST_PROXY` (`2` in the supplied compose file: Caddy, then nginx).
 
-```bash
-npm run lint
-npx tsc -b
-```
+## Changelog
 
-## Some Technical Decisions
+**Go-live release** (this version)
+- Fixed: `.env.example` pointed at Postgres port 5432 while the dev `docker-compose.yml` publishes it on 5433, so a machine with its own Postgres installed (common on Windows) failed with "password authentication failed". Both now say 5433. Database error messages no longer print query parameters (email addresses, password hashes) into the logs.
+- New features: copy yesterday's meals (safe to press twice), water tracking, barcode lookup through Open Food Facts (typed, or with the camera where the browser supports it), an admin "Food review" screen, fiber on the nutrition label, "Verified" badges, an installable app with an offline notice, and search that ranks exact and short matches first.
+- Food database: `npm run db:import-usda` imports USDA FoodData Central (per 100 g, safe to repeat). Imported foods are marked verified; barcode foods stay unverified until an admin checks them.
+- Operations: automatic HTTPS (Caddy), a daily backup with retention, a tested restore and a restore drill, optional Sentry error alerts with all request data removed, the server refuses to start with invalid settings, starter foods are seeded on first boot.
+- Dependencies: `zod` 4, `vitest` 5; production dependencies report 0 known vulnerabilities (four moderate advisories remain in `drizzle-kit`, a development-only migration generator).
+- Tests: 118 backend, 62 frontend, 6 end-to-end browser journeys.
+- Fixed while building this: backend settings that crashed the first sign-up (`ARGON2_TIME_COST=1`) are now rejected at startup; implausible calorie values (over 1,000 kcal per 100 g) are refused from barcode lookups and imports; the toast for "already copied" is neutral instead of red.
 
-A few parts of NutriTrack were particularly interesting to work on:
+**Interface release**
+- New design: pine-and-porcelain look with a left sidebar, serif figures, automatic dark mode with a manual switch (follows the system by default).
+- Diary: week strip with a progress ring per day, a visible Goal − Food = Remaining equation, and a modal add-food sheet with search, a live nutrition label (calorie split from protein, carbs and fat), a stepper and serving shortcuts.
+- Progress: 7/30/90-day ranges, summary figures, labelled axes and target lines. Weight: line chart with change and goal figures.
+- Navigation: Profile, Daily targets and Security are their own pages in the sidebar; Settings holds only the account section (email, export, delete). Old `/settings?tab=…` links redirect. On phones the bottom bar has four tabs plus a More sheet.
+- Fixed: the Progress bars never rendered at a visible height; serving sizes had no space before the unit.
 
-- **Authentication:** Implemented access and refresh token handling, hashed refresh tokens, token rotation, and session management.
-- **Historical nutrition data:** Food and recipe entries retain nutritional snapshots so that changes to existing items do not unexpectedly alter previous food logs.
-- **Duplicate request handling:** Database-level idempotency helps prevent duplicate entries when requests are retried.
-- **Data validation:** Zod is used to validate incoming API data, while ownership checks help protect user-specific resources.
-- **Deployment:** Docker and Nginx configurations are included for running the application in a production-oriented environment.
+**Launch-readiness release**
+- Security: the refresh-token cookie was being written to the logs on every login and refresh; fixed. Cached account data is now cleared on logout and session expiry (it could be shown to the next person on the same browser). The refresh cookie is scoped to `/api/auth`, so it is actually sent back through the proxy (it was not, which would have signed everyone out on reload). Production now refuses to start with a placeholder secret or missing SMTP; `NODE_ENV` defaults to production; cookies are host-only by default; responses are `no-store`; older password-reset links are voided; updated dependencies (Express, qs, proxy-addr, drizzle-orm).
+- Fixed: `GET /logs?date=YYYY-MM-DD` and the Weight and Progress pages showed the wrong day for users west of UTC; diary entries filed under "Other" were counted but invisible; duplicate-submit protection broke under newer Drizzle; admin verify returned success for a food that doesn't exist; export download after the access token expired; the verify-email link could be consumed twice; under-13 and impossible dates of birth were accepted outside setup.
+- Added: edit and delete for your own foods; a recipe delete confirmation; Terms and Privacy pages and sign-up consent; a 404 page; self-hosted font (no third-party requests); `/ready` health check; CI workflow; Dockerfiles, nginx config and a production compose file; cleanup of expired sessions and 30-day-old AI request text; clearer messages for validation and rate-limit errors.
 
-## What's Next?
 
-There are still areas I'd like to improve as the project evolves:
+**Hardening release** (this version)
+- Fixed: malformed or oversized JSON returned 500; `PUT /logs/:id` accepted far-future dates; huge portions overflowed to 500; duplicate AI accepts created duplicate logs; concurrent refresh requests could race; admin self-delete returned 500; CSV export ran formulas.
+- Changed: changing your email now sends a link to the new address and switches only once it's opened (typos can't lock you out; old links can't verify the new address). Register no longer reveals whether an email is taken. Emails are sent in the background so timing doesn't leak. Calorie targets start at 1,200 kcal, and weight-loss targets are only calculated for adults.
+- Added: starter food database (`npm run db:seed`); edit recipes; the CSV export now includes recipe entries; export token travels in an `X-Export-Token` header; request ids in logs match the `x-request-id` response header; audit log is newest-first and paged; per-user rate limiting for signed-in users.
+- Cleanup: removed committed `.env`, `node_modules` and stray folders; added `.gitignore`; the redesign is now applied (see `docs/FRONTEND-REDESIGN.md`); removed the unused `AI_PROVIDER_API_KEY` setting.
 
-- Expand the food database and nutritional information.
-- Improve AI-assisted food logging.
-- Add more detailed nutrition analytics and visualizations.
-- Improve deployment monitoring and database backup strategies.
-- Continue strengthening application security and testing.
+## What is still unverified
 
-## Security
+Be clear-eyed about these before promoting the app:
 
-Security-related implementation details and known limitations are documented separately in [SECURITY.md](docs/SECURITY.md).
+- **Docker images have never been built or run** in the environment these files were prepared in (no Docker was available there). The Dockerfiles, nginx config (syntax and live headers checked), compose file (syntax checked) and Caddy file are written to standard patterns but the first `docker compose up` on a real server is their first real test. Follow step 5 of `docs/DEPLOY.md` and expect to fix small things.
+- **Real email, real HTTPS and a real domain** have not been exercised.
+- **The Anthropic integration (Quick add)** and **Open Food Facts lookups** have never been run against the live services; the barcode logic is tested against simulated responses. The camera barcode scanner has not been tried on a real device.
+- **USDA import** is tested against a small sample in the real file format, not against the full download.
+- **Redis-backed rate limiting** has never been run against a real Redis.
+- Browser checks were done in Chromium only. No load test, accessibility audit or third-party security test has been done.
+- Not built: micronutrient tracking beyond fiber, reminders or push notifications, two-factor sign-in, and working offline (the app shell loads offline; saving needs a connection).
+- The Terms and Privacy pages are drafts that need a lawyer's review.
 
-## Author
-
-**Asad Khan**
-
-B.Tech Information Technology
-
-[GitHub](https://github.com/meranaamkhann) | [LinkedIn](https://www.linkedin.com/in/meranaamkhann/)
-
----
-
-NutriTrack is an independently developed project built to explore full-stack development, backend engineering, database design, and the practical challenges of building a complete application.
+Starter-food nutrition values are typical reference figures; the USDA import is the authoritative source. Security details and open items are in `docs/SECURITY.md`.

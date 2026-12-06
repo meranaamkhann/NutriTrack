@@ -6,6 +6,7 @@ import {
   profiles,
   goalsHistory,
   weights,
+  waterLogs,
   foods,
   foodLogs,
   recipes,
@@ -22,9 +23,10 @@ type ExportFormat = (typeof exportJobs.$inferSelect)["format"];
 
 async function collectUserData(userId: string) {
   const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1);
-  const [goalHistoryRows, weightRows, foodRows, foodLogRows, recipeRows, recipeLogRows] = await Promise.all([
+  const [goalHistoryRows, weightRows, waterRows, foodRows, foodLogRows, recipeRows, recipeLogRows] = await Promise.all([
     db.select().from(goalsHistory).where(eq(goalsHistory.userId, userId)).orderBy(goalsHistory.effectiveFrom),
     db.select().from(weights).where(eq(weights.userId, userId)).orderBy(weights.recordedAt),
+    db.select().from(waterLogs).where(eq(waterLogs.userId, userId)).orderBy(waterLogs.loggedDate),
     db.select().from(foods).where(eq(foods.ownerId, userId)),
     db.select().from(foodLogs).where(eq(foodLogs.userId, userId)).orderBy(foodLogs.loggedAt),
     db.select().from(recipes).where(eq(recipes.ownerId, userId)),
@@ -41,6 +43,7 @@ async function collectUserData(userId: string) {
     profile,
     goalsHistory: goalHistoryRows,
     weights: weightRows,
+    waterLogs: waterRows,
     foods: foodRows,
     foodLogs: foodLogRows,
     recipes: recipeRows.map((r) => ({

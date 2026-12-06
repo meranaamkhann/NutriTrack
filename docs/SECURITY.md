@@ -30,11 +30,18 @@ Findings come from running the system (real Postgres, real server) and reproduci
 | High | A real `JWT_ACCESS_SECRET` was committed in `.env` (present in git history) | File removed from the deliverable. **Rotate the secret and purge history.** |
 | Medium | React Query cache survived logout, so the next user could see the previous diary | Cache cleared on login, logout and session expiry |
 | Medium | `NODE_ENV` defaulted to development, which returns one-time tokens in API responses | Defaults to production; production validates secret and SMTP at boot |
-| Medium | Known-vulnerable Express, qs, proxy-addr, drizzle-orm | Updated. `zod` (3.x) still has a memory-exhaustion advisory fixed only in 4.x; mitigated by the 100 kB body limit |
+| Medium | Known-vulnerable Express, qs, proxy-addr, drizzle-orm, zod 3 | Updated, including `zod` 4. Production dependencies: 0 known vulnerabilities. Four moderate advisories remain in `drizzle-kit` (a development-only migration generator; the only offered fix is a downgrade to a 2023 release) |
 | Low | Unique-violation detection broke under newer Drizzle (wrapped errors) | One shared helper |
 | Low | Old password-reset links stayed valid after a newer request or a password change | Voided |
 | Low | Admin verify returned 200 for a missing food and logged an audit entry | 404, change and audit entry in one transaction |
 | Low | Under-13 / implausible dates of birth accepted outside setup | Enforced on every route |
+
+### Added for launch
+
+- Barcode lookups call one fixed host (Open Food Facts) with a timeout; only digits are accepted, the response is validated field by field, absurd values are refused, and the result is cached. Foods created this way are labelled as unverified in the app.
+- Error tracking (optional) strips request bodies, cookies, headers, query strings and user data before sending.
+- The service worker never stores anything from `/api`.
+- The server refuses to start with invalid argon2 settings or, in production, with a placeholder secret or no SMTP.
 
 ## Controls that were already in place
 

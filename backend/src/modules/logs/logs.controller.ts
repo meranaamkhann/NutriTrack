@@ -25,3 +25,8 @@ export const listLogsForDate = asyncHandler(async (req, res) => {
   const logs = await service.listLogsForDate(req.user!.id, date, profile?.timezone ?? "UTC");
   res.status(200).json(logs);
 });
+
+export const copyDay = asyncHandler(async (req, res) => {
+  const result = await service.copyDay(req.user!.id, req.body);
+  res.status(200).json(result);
+});

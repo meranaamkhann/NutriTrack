@@ -171,6 +171,9 @@ export const foods = pgTable(
     fatG: numeric("fat_g", { precision: 8, scale: 2 }).$type<number>().notNull(),
     fiberG: numeric("fiber_g", { precision: 8, scale: 2 }).$type<number>(),
     micronutrients: jsonb("micronutrients"),
+    // Where an imported food came from ("usda:170903", "off:3017620422003"), so
+    // re-running an import or re-scanning a barcode never creates duplicates.
+    externalId: text("external_id"),
     source: foodSourceEnum("source").notNull(),
     ownerId: uuid("owner_id").references(() => users.id, { onDelete: "cascade" }),
     verificationStatus: verificationStatusEnum("verification_status").notNull().default("UNVERIFIED"),
@@ -178,6 +181,7 @@ export const foods = pgTable(
   },
   (t) => ({
     ownerIdx: index("foods_owner_idx").on(t.ownerId),
+    externalIdUnique: uniqueIndex("foods_external_id_unique").on(t.externalId),
     nameIdx: index("foods_name_idx").on(t.name),
     positiveServing: check("foods_serving_positive", sql`${t.servingSize} > 0`),
     nonNegativeMacros: check(
@@ -270,11 +274,31 @@ export const recipeLogs = pgTable(
     meal: mealTypeEnum("meal").notNull(),
     loggedDate: date("logged_date", { mode: "date" }).notNull(),
     loggedAt: timestamp("logged_at", { withTimezone: true }).notNull(),
+    // Lets "copy a day" be repeated safely: the same source entry copies once.
+    idempotencyKey: text("idempotency_key"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
   },
   (t) => ({
     userDateIdx: index("recipe_logs_user_date_idx").on(t.userId, t.loggedDate),
+    userIdempotencyUnique: uniqueIndex("recipe_logs_user_idempotency_unique").on(t.userId, t.idempotencyKey),
     positiveServingsConsumed: check("recipe_logs_servings_positive", sql`${t.servingsConsumed} > 0`)
+  })
+);
+
+export const waterLogs = pgTable(
+  "water_logs",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    loggedDate: date("logged_date", { mode: "date" }).notNull(),
+    ml: integer("ml").notNull(),
+    ...timestamps
+  },
+  (t) => ({
+    userDateUnique: uniqueIndex("water_logs_user_date_unique").on(t.userId, t.loggedDate),
+    sensibleAmount: check("water_logs_ml_range", sql`${t.ml} >= 0 AND ${t.ml} <= 20000`)
   })
 );
 

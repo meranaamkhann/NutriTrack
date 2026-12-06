@@ -7,7 +7,8 @@ services:
       POSTGRES_DB: nutritrack
     ports:
       # Host port is configurable: POSTGRES_PORT=5434 docker compose up -d
-      # (then use the same port in DATABASE_URL). Defaults to 5432.
+      # (then use the same port in DATABASE_URL). Defaults to 5433, so it does
+      # not collide with a Postgres already installed on this machine (5432).
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - nutritrack_pg:/var/lib/postgresql/data

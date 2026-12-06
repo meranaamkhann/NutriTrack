@@ -1,0 +1,7 @@
+fdc_id,data_type,description,food_category_id,publication_date
+1001,sr_legacy_food,"Apples, raw, with skin",9,2019-04-01
+1002,sr_legacy_food,"Bread, whole-wheat, ""commercially prepared""",18,2019-04-01
+1003,sr_legacy_food,Mystery item with no calories,9,2019-04-01
+1004,branded_food,Branded thing we do not import,9,2019-04-01
+1005,sr_legacy_food,Impossible food,9,2019-04-01
+1006,foundation_food,"Almonds, raw",12,2020-10-30

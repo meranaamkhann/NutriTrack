@@ -1,3 +1,5 @@
+> **Superseded.** The visual design described below (black-and-white "nutrition label" with a yellow highlighter) was replaced by the *pine and porcelain* design: a left sidebar, a deep pine green as the single brand colour, Instrument Sans for the interface and Instrument Serif for headings and key figures, thin rounded progress rings and bars, and macros told apart by hue plus label. Dark theme values are in the same file. Colours and radii live in `frontend/src/index.css` (`@theme`); shared building blocks are in `frontend/src/components/ui.tsx`.
+
 # NutriTrack frontend redesign: what changed
 
 Direction: the nutrition label. Black on white, heavy rules between sections, one highlighter yellow, red only for "over target" and destructive actions. One font family (Archivo). Macros are told apart by pattern (solid / hatched / yellow), not only colour.

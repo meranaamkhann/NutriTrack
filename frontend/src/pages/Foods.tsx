@@ -3,7 +3,7 @@ import { ApiError } from "../lib/api";
 import { formatAmount } from "../lib/format";
 import { useCreateFood, useDeleteFood, useFoodSearch, useUpdateFood } from "../lib/queries";
 import type { Food } from "../lib/types";
-import { Button, EmptyState, ErrorText, Field, Input, PageHeader, Panel, Select } from "../components/ui";
+import { Badge, Button, EmptyState, ErrorText, Field, Input, PageHeader, Panel, Select } from "../components/ui";
 import { ListSkeleton } from "../components/Skeleton";
 import { useToast } from "../lib/toast";
 
@@ -74,6 +74,9 @@ export function Foods() {
                   <p className="truncate text-sm font-medium text-ink">
                     {food.name}
                     {food.brand ? <span className="font-normal text-ink-soft"> {food.brand}</span> : null}
+                    {food.ownerId === null && food.verificationStatus === "VERIFIED" ? (
+                      <span className="ml-2 align-middle"><Badge tone="good">Verified</Badge></span>
+                    ) : null}
                   </p>
                   <p className="text-xs text-ink-soft">
                     {formatAmount(Number(food.servingSize), food.servingUnit)}, protein {Number(food.proteinG)} g, carbs {Number(food.carbG)} g, fat {Number(food.fatG)} g

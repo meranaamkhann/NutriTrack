@@ -42,9 +42,13 @@ const schema = z
     SMTP_FROM: z.string().optional().default("NutriTrack <no-reply@nutritrack.local>"),
     APP_BASE_URL: z.string().default("http://localhost:5173"),
     ANTHROPIC_API_KEY: z.string().optional().default(""),
+    // Optional error tracking. Leave blank to disable.
+    SENTRY_DSN: z.string().optional().default(""),
     REDIS_URL: z.string().optional().default(""),
-    ARGON2_MEMORY_COST_KB: z.coerce.number().int().positive().default(19456),
-    ARGON2_TIME_COST: z.coerce.number().int().positive().default(2)
+    // The password library rejects anything lower (memory >= 8 KiB, time >= 2), so
+    // refuse to start rather than fail on the first sign-up.
+    ARGON2_MEMORY_COST_KB: z.coerce.number().int().min(8).default(19456),
+    ARGON2_TIME_COST: z.coerce.number().int().min(2).default(2)
   })
   .superRefine((cfg, ctx) => {
     if (cfg.NODE_ENV !== "production") return;

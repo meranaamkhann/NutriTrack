@@ -4,6 +4,7 @@ import { useAuth } from "../lib/auth";
 import { useTheme, type ThemePref } from "../lib/theme";
 import { useAccount, useProfile } from "../lib/queries";
 import { Icon, LogoMark, type IconName } from "./icons";
+import { OfflineNotice } from "./OfflineNotice";
 import { Sheet } from "./Sheet";
 import { VerifyBanner } from "./VerifyBanner";
 
@@ -32,8 +33,10 @@ const NAV_YOU: NavItem[] = [
 ];
 
 // Phones have room for four tabs plus "More".
+const NAV_ADMIN: NavItem = { to: "/admin", label: "Food review", icon: "check" };
+
 const NAV_TABS: NavItem[] = [NAV_MAIN[0], NAV_MAIN[1], NAV_MAIN[2], NAV_MAIN[4]];
-const NAV_MORE: NavItem[] = [NAV_MAIN[3], ...NAV_YOU];
+const MORE_BASE: NavItem[] = [NAV_MAIN[3], ...NAV_YOU];
 
 function SideLink({ item }: { item: NavItem }) {
   return (
@@ -95,6 +98,9 @@ export function AppShell() {
   const label = profile.data?.displayName?.trim() || account.data?.email || "";
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();
+  const isAdmin = account.data?.role === "ADMIN";
+  const youItems = isAdmin ? [...NAV_YOU, NAV_ADMIN] : NAV_YOU;
+  const NAV_MORE = isAdmin ? [...MORE_BASE, NAV_ADMIN] : MORE_BASE;
   const moreActive = NAV_MORE.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
 
   return (
@@ -125,7 +131,7 @@ export function AppShell() {
         </nav>
 
         <nav className="mt-5 flex flex-col gap-0.5 border-t border-line pt-5" aria-label="Account">
-          {NAV_YOU.map((item) => (
+          {youItems.map((item) => (
             <SideLink key={item.to} item={item} />
           ))}
         </nav>
@@ -160,6 +166,7 @@ export function AppShell() {
           </button>
         </header>
 
+        <OfflineNotice />
         <VerifyBanner />
         <main id="main" className="mx-auto w-full max-w-[46rem] flex-1 px-5 pb-28 pt-8 md:px-10 md:pb-16 md:pt-14">
           <Outlet />

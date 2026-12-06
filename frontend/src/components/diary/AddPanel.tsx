@@ -4,6 +4,7 @@ import { loggedAtFor } from "../../lib/dates";
 import { formatAmount, kcal, unitLabel } from "../../lib/format";
 import { useAddFoodLog, useFoodSearch, useLogRecipe, useRecentFoods, useRecipes } from "../../lib/queries";
 import type { Food, MealType, Recipe } from "../../lib/types";
+import { BarcodeLookup } from "./BarcodeLookup";
 import { Icon } from "../icons";
 import { NutritionLabel } from "../NutritionLabel";
 import { Sheet } from "../Sheet";
@@ -119,7 +120,16 @@ function FoodAdder({ date, initialMeal, onDone }: { date: string; initialMeal: M
           </p>
         </div>
         <ErrorText>{error}</ErrorText>
-        <NutritionLabel totals={totals} caption={qty > 0 ? `For ${formatAmount(qty, selected.servingUnit)}` : "Enter an amount"} />
+        {selected.source === "IMPORTED" && selected.verificationStatus !== "VERIFIED" && (
+          <p className="rounded-xl bg-notice px-3.5 py-2.5 text-sm text-notice-ink">
+            This came from a community-edited product database and hasn&rsquo;t been checked. Compare it with the label if it matters.
+          </p>
+        )}
+        <NutritionLabel
+          totals={totals}
+          fiberG={selected.fiberG != null ? Number(selected.fiberG) * ratio : null}
+          caption={qty > 0 ? `For ${formatAmount(qty, selected.servingUnit)}` : "Enter an amount"}
+        />
 
         <div>
           <p className="mb-2 text-sm font-medium">Amount ({unitLabel(selected.servingUnit)})</p>
@@ -183,6 +193,7 @@ function FoodAdder({ date, initialMeal, onDone }: { date: string; initialMeal: M
 
   return (
     <div className="flex flex-col gap-4">
+      <BarcodeLookup onFound={choose} />
       <div className="relative">
         <Icon name="search" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
         <Input value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search foods" aria-label="Search foods" autoFocus className="w-full pl-10" />

@@ -40,6 +40,7 @@ export interface Food {
   proteinG: string;
   carbG: string;
   fatG: string;
+  fiberG?: string | null;
   source: "SYSTEM" | "USER" | "IMPORTED" | "AI_ESTIMATED";
   ownerId: string | null;
   verificationStatus: "UNVERIFIED" | "VERIFIED" | "FLAGGED";

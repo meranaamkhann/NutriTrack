@@ -36,3 +36,15 @@ export const listLogsSchema = z.object({
     date: z.union([localDateString, z.coerce.date()])
   })
 });
+
+// Copy everything logged on one day onto another (usually "yesterday" onto
+// "today"), optionally for a single meal.
+export const copyDaySchema = z.object({
+  body: z
+    .object({
+      fromDate: localDateString,
+      toDate: loggableDateString,
+      meal: z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK", "CUSTOM"]).optional()
+    })
+    .refine((b) => b.fromDate !== b.toDate, { message: "Choose two different days", path: ["toDate"] })
+});

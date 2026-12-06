@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../lib/api";
-import { formatLongDate, greeting, todayString } from "../lib/dates";
-import { qk, useDeleteEntry, useDiary, useProfile } from "../lib/queries";
+import { addDays, formatLongDate, greeting, todayString } from "../lib/dates";
+import { qk, useCopyDay, useDeleteEntry, useDiary, useProfile } from "../lib/queries";
 import { useToast } from "../lib/toast";
 import type { Diary, DiaryEntry, MealType } from "../lib/types";
 import { Button, ErrorText } from "../components/ui";
 import { DateNav } from "../components/DateNav";
 import { WeekStrip } from "../components/WeekStrip";
+import { WaterCard } from "../components/WaterCard";
 import { SummaryHero } from "../components/SummaryHero";
 import { Skeleton } from "../components/Skeleton";
 import { AddPanel } from "../components/diary/AddPanel";
@@ -17,6 +18,7 @@ import { MEALS, defaultMealForNow } from "../components/diary/meals";
 
 export function Dashboard() {
   const { push } = useToast();
+  const copyDay = useCopyDay();
   const qc = useQueryClient();
   const [date, setDate] = useState(todayString());
   const [adding, setAdding] = useState<{ meal: MealType; n: number } | null>(null);
@@ -59,6 +61,25 @@ export function Dashboard() {
   const name = profile.data?.displayName?.trim();
   const isToday = date === todayString();
 
+  function copyPreviousDay() {
+    const fromDate = addDays(date, -1);
+    copyDay.mutate(
+      { fromDate, toDate: date },
+      {
+        onSuccess: (res) =>
+          push(
+            res.copied > 0 ? "success" : "info",
+            res.copied > 0
+              ? `Copied ${res.copied} ${res.copied === 1 ? "entry" : "entries"} from ${date === todayString() ? "yesterday" : "the day before"}.`
+              : res.available > 0
+                ? "That day's entries are already here."
+                : `Nothing was logged on ${formatLongDate(fromDate)}.`
+          ),
+        onError: (err) => push("error", err instanceof ApiError ? err.message : "Could not copy that day")
+      }
+    );
+  }
+
   return (
     <div>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
@@ -89,9 +110,14 @@ export function Dashboard() {
 
       {diaryQuery.isLoading ? <Skeleton className="h-72 w-full rounded-[1.75rem]" /> : <SummaryHero totals={totals} goal={goal} />}
 
-      <div className="mb-4 mt-12 flex items-center justify-between">
+      <WaterCard date={date} />
+
+      <div className="mb-4 mt-12 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-3xl text-ink">Meals</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={copyPreviousDay} disabled={copyDay.isPending}>
+            {copyDay.isPending ? "Copying…" : date === todayString() ? "Copy yesterday" : "Copy previous day"}
+          </Button>
           <Link to="/quick-add" className="md:hidden">
             <Button variant="secondary">Quick add</Button>
           </Link>

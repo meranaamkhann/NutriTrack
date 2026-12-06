@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 
-type ToastKind = "success" | "error";
+type ToastKind = "success" | "error" | "info";
 interface Toast {
   id: number;
   kind: ToastKind;
@@ -34,7 +34,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role="status"
             className={`rounded-xl px-4 py-3 text-sm font-medium shadow-[0_12px_30px_-12px_rgba(21,58,47,0.45)] ${
-              t.kind === "success" ? "bg-pine-deep text-on-pine" : "bg-alert text-on-alert"
+              t.kind === "success" ? "bg-pine-deep text-on-pine" : t.kind === "info" ? "bg-ink text-surface" : "bg-alert text-on-alert"
             }`}
           >
             {t.message}

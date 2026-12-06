@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { db, pool } from "../../src/db/client.js";
 
 const TABLES = [
+  "water_logs",
   "recipe_logs",
   "recipe_ingredients",
   "recipes",

@@ -17,6 +17,7 @@ const RecipeDetail = lazy(() => import("./pages/RecipeDetail").then((m) => ({ de
 const Weight = lazy(() => import("./pages/Weight").then((m) => ({ default: m.Weight })));
 const Progress = lazy(() => import("./pages/Progress").then((m) => ({ default: m.Progress })));
 const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
+const AdminFoods = lazy(() => import("./pages/AdminFoods").then((m) => ({ default: m.AdminFoods })));
 const Profile = lazy(() => import("./pages/Profile").then((m) => ({ default: m.Profile })));
 const Targets = lazy(() => import("./pages/Targets").then((m) => ({ default: m.Targets })));
 const Security = lazy(() => import("./pages/Security").then((m) => ({ default: m.Security })));
@@ -56,7 +57,8 @@ export default function App() {
         <Route path="/recipes/:id" element={<RecipeDetail />} />
         <Route path="/weight" element={<Weight />} />
         <Route path="/progress" element={<Progress />} />
-        <Route path="/profile" element={<Profile />} />
+        <Route path="/admin" element={<AdminFoods />} />
+      <Route path="/profile" element={<Profile />} />
         <Route path="/targets" element={<Targets />} />
         <Route path="/security" element={<Security />} />
         <Route path="/settings" element={<Settings />} />

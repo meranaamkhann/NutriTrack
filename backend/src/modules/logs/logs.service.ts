@@ -1,7 +1,7 @@
 import { eq, and } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { db } from "../../db/client.js";
-import { foodLogs, foods, profiles } from "../../db/schema.js";
+import { foodLogs, foods, profiles, recipeLogs } from "../../db/schema.js";
 import { AppError } from "../../utils/AppError.js";
 import { localDateInTimezone } from "../../lib/timezone.js";
 import { assertSnapshotsFit } from "../../lib/numeric.js";
@@ -127,4 +127,82 @@ export async function listLogsForDate(userId: string, date: string | Date, timez
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Copies are made from what was *logged* (the stored snapshots), not from the
+// food's current values, so a copied day matches the original even if a food
+// was edited since. Each source entry is copied at most once per destination
+// day, so pressing the button twice cannot double a day.
+export async function copyDay(userId: string, input: { fromDate: string; toDate: string; meal?: MealType }) {
+  const from = parseLocalDate(input.fromDate);
+  const to = parseLocalDate(input.toDate);
+  const shift = to.getTime() - from.getTime();
+
+  return db.transaction(async (tx) => {
+    const foodConds = [eq(foodLogs.userId, userId), eq(foodLogs.loggedDate, from)];
+    const recipeConds = [eq(recipeLogs.userId, userId), eq(recipeLogs.loggedDate, from)];
+    if (input.meal) {
+      foodConds.push(eq(foodLogs.meal, input.meal));
+      recipeConds.push(eq(recipeLogs.meal, input.meal));
+    }
+    const sourceFoods = await tx.select().from(foodLogs).where(and(...foodConds));
+    const sourceRecipes = await tx.select().from(recipeLogs).where(and(...recipeConds));
+
+    let copied = 0;
+
+    if (sourceFoods.length > 0) {
+      const inserted = await tx
+        .insert(foodLogs)
+        .values(
+          sourceFoods.map((l) => ({
+            userId,
+            foodId: l.foodId,
+            foodNameSnapshot: l.foodNameSnapshot,
+            caloriesSnapshot: l.caloriesSnapshot,
+            proteinGSnapshot: l.proteinGSnapshot,
+            carbGSnapshot: l.carbGSnapshot,
+            fatGSnapshot: l.fatGSnapshot,
+            servingUnitSnapshot: l.servingUnitSnapshot,
+            quantity: l.quantity,
+            meal: l.meal,
+            customMealLabel: l.customMealLabel,
+            loggedDate: to,
+            loggedAt: new Date(l.loggedAt.getTime() + shift),
+            entrySource: l.entrySource,
+            idempotencyKey: `copy:${input.toDate}:${l.id}`
+          }))
+        )
+        .onConflictDoNothing()
+        .returning({ id: foodLogs.id });
+      copied += inserted.length;
+    }
+
+    if (sourceRecipes.length > 0) {
+      const inserted = await tx
+        .insert(recipeLogs)
+        .values(
+          sourceRecipes.map((l) => ({
+            userId,
+            recipeId: l.recipeId,
+            recipeNameSnapshot: l.recipeNameSnapshot,
+            caloriesSnapshot: l.caloriesSnapshot,
+            proteinGSnapshot: l.proteinGSnapshot,
+            carbGSnapshot: l.carbGSnapshot,
+            fatGSnapshot: l.fatGSnapshot,
+            servingsConsumed: l.servingsConsumed,
+            meal: l.meal,
+            loggedDate: to,
+            loggedAt: new Date(l.loggedAt.getTime() + shift),
+            idempotencyKey: `copy:${input.toDate}:${l.id}`
+          }))
+        )
+        .onConflictDoNothing()
+        .returning({ id: recipeLogs.id });
+      copied += inserted.length;
+    }
+
+    return { copied, available: sourceFoods.length + sourceRecipes.length };
+  });
 }

@@ -1,0 +1,6 @@
+# Automatic HTTPS: Caddy gets and renews the certificate for APP_DOMAIN by itself.
+# The domain's DNS must already point at this server, and ports 80 and 443 must be open.
+{$APP_DOMAIN:localhost} {
+	encode zstd gzip
+	reverse_proxy web:8080
+}

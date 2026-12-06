@@ -22,6 +22,7 @@ import { accountRouter } from "./modules/account/account.routes.js";
 import { adminRouter } from "./modules/account/admin.routes.js";
 import { diaryRouter } from "./modules/diary/diary.routes.js";
 import { aiRouter } from "./modules/ai/ai.routes.js";
+import { waterRouter } from "./modules/water/water.routes.js";
 
 function redactUrl(url: string | undefined): string | undefined {
   return url?.replace(/([?&]token=)[^&]*/gi, "$1[redacted]");
@@ -86,6 +87,7 @@ export function buildApp() {
   app.use("/account", accountRouter);
   app.use("/admin", adminRouter);
   app.use("/ai", aiRouter);
+  app.use("/water", waterRouter);
 
   app.use(notFound);
   app.use(errorHandler);

@@ -29,7 +29,9 @@ export const qk = {
   recipes: ["recipes"] as const,
   recipe: (id: string) => ["recipes", id] as const,
   weights: ["weights"] as const,
-  progress: (from: string, to: string) => ["progress", from, to] as const
+  progress: (from: string, to: string) => ["progress", from, to] as const,
+  water: (date: string) => ["water", date] as const,
+  adminFoods: (status: string, q: string, offset: number) => ["admin", "foods", status, q, offset] as const
 };
 
 // ---- queries ---------------------------------------------------------
@@ -298,5 +300,68 @@ export function useRevokeOtherSessions() {
   return useMutation({
     mutationFn: () => api.post("/account/sessions/revoke-others"),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.sessions })
+  });
+}
+
+// ---- water -----------------------------------------------------------
+
+export const useWater = (date: string) =>
+  useQuery({ queryKey: qk.water(date), queryFn: () => api.get<{ date: string; ml: number }>("/water", { date }) });
+
+export function useSetWater(date: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ml: number) => api.put<{ date: string; ml: number }>("/water", { date, ml }),
+    // Show the new total at once; roll back if the server refuses it.
+    onMutate: async (ml) => {
+      await qc.cancelQueries({ queryKey: qk.water(date) });
+      const previous = qc.getQueryData(qk.water(date));
+      qc.setQueryData(qk.water(date), { date, ml });
+      return { previous };
+    },
+    onError: (_err, _ml, ctx) => qc.setQueryData(qk.water(date), ctx?.previous),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.water(date) })
+  });
+}
+
+// ---- copy a day ------------------------------------------------------
+
+export function useCopyDay() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { fromDate: string; toDate: string; meal?: MealType }) =>
+      api.post<{ copied: number; available: number }>("/logs/copy", input),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["diary"] });
+      qc.invalidateQueries({ queryKey: ["progress"] });
+      qc.invalidateQueries({ queryKey: ["foods", "recent"] });
+    }
+  });
+}
+
+// ---- barcode ---------------------------------------------------------
+
+export const lookUpBarcode = (code: string) => api.get<Food>(`/foods/barcode/${encodeURIComponent(code)}`);
+
+// ---- admin -----------------------------------------------------------
+
+export interface AdminFoodPage {
+  items: Food[];
+  hasMore: boolean;
+}
+
+export const useAdminFoods = (status: string, q: string, offset: number, enabled: boolean) =>
+  useQuery({
+    queryKey: qk.adminFoods(status, q, offset),
+    enabled,
+    queryFn: () => api.get<AdminFoodPage>("/admin/foods", { ...(status ? { status } : {}), ...(q ? { q } : {}), limit: 30, offset })
+  });
+
+export function useVerifyFood() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "VERIFIED" | "FLAGGED" | "UNVERIFIED" }) =>
+      api.put<Food>(`/admin/foods/${id}/verify`, { status }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "foods"] })
   });
 }

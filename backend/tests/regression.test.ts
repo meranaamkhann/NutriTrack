@@ -17,8 +17,8 @@ beforeEach(async () => { await truncateAll(); });
 afterAll(async () => { await closeDb(); });
 
 const setupBody = {
-  sex: "MALE", dateOfBirth: "1995-05-04", heightCm: 178, activityLevel: "MODERATE",
-  goalType: "MAINTAIN", currentWeightKg: 75, units: "METRIC", timezone: "America/New_York"
+  sexForCalc: "MALE", dateOfBirth: "1995-05-04", heightCm: 178, weightKg: 75,
+  activityLevel: "MODERATE", goal: "MAINTAIN", unitPref: "METRIC", timezone: "America/New_York"
 };
 
 describe("logging", () => {
@@ -70,7 +70,8 @@ describe("date of birth", () => {
 describe("GET /logs date handling", () => {
   it("treats a plain calendar day as that day for users west of UTC", async () => {
     const { token } = await registerAndLogin(app);
-    await request(app).post("/users/me/setup").set(bearer(token)).send(setupBody);
+    const setup = await request(app).post("/users/me/setup").set(bearer(token)).send(setupBody);
+    expect(setup.status).toBe(201); // the test is only meaningful if the user really is west of UTC
     const food = await createFood(app, token);
     const created = await request(app).post("/logs").set(bearer(token)).send({
       foodId: food.id, quantity: 100, meal: "LUNCH", loggedAt: "2026-11-30T17:00:00.000Z", loggedDate: "2026-11-30"
@@ -155,5 +156,25 @@ describe("refresh cookie scope", () => {
     expect(cookie).toContain(`Path=${env.COOKIE_PATH}`);
     expect(cookie).toContain("HttpOnly");
     expect(cookie).not.toMatch(/Domain=/i);
+  });
+});
+
+describe("database errors in logs", () => {
+  it("never print the query parameters (emails, password hashes)", async () => {
+    const { DrizzleQueryError } = await import("drizzle-orm");
+    const { errSerializer } = await import("../src/lib/logger.js");
+    let out = "";
+    const sink = new Writable({ write(chunk, _e, cb) { out += chunk.toString(); cb(); } });
+    const log = pino({ serializers: { err: errSerializer } }, sink);
+
+    const cause = new Error('password authentication failed for user "nutritrack"');
+    const err = new DrizzleQueryError('insert into "users" ("email","password_hash") values ($1,$2)', ["secret.person@example.com", "$argon2id$v=19$SECRETHASH"], cause);
+    log.error({ err }, "unhandled error");
+
+    expect(out).not.toContain("secret.person@example.com");
+    expect(out).not.toContain("SECRETHASH");
+    // The useful part survives: which query failed and why.
+    expect(out).toContain("Failed query");
+    expect(out).toContain("password authentication failed");
   });
 });

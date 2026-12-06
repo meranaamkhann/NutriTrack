@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { loggedAtFor, todayString } from "../lib/dates";
 import { ApiError } from "../lib/api";
+import { formatAmount } from "../lib/format";
 import { useDeleteRecipe, useLogRecipe, useRecipe, useUpdateRecipe } from "../lib/queries";
 import type { Food, MealType, RecipeDetail as RecipeDetailData } from "../lib/types";
 import { Button, ErrorText, Field, PageHeader, Panel, Select, Input } from "../components/ui";
@@ -91,8 +92,7 @@ export function RecipeDetail() {
             <li key={i} className="flex justify-between">
               <span>{ing.food.name}</span>
               <span className="text-ink-soft">
-                {Number(ing.ingredient.quantity)}
-                {ing.food.servingUnit.toLowerCase()}
+                {formatAmount(Number(ing.ingredient.quantity), ing.food.servingUnit)}
               </span>
             </li>
           ))}

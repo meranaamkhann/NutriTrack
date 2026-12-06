@@ -1,12 +1,14 @@
 import { buildApp } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./lib/logger.js";
+import { captureError, flushMonitoring, initMonitoring } from "./lib/monitoring.js";
 import { pool } from "./db/client.js";
 import { deleteExpiredExportFiles } from "./modules/export/export.service.js";
 import { deleteExpiredAuthRecords } from "./modules/auth/auth.service.js";
 
 const app = buildApp();
 
+initMonitoring();
 const server = app.listen(env.PORT, () => {
   logger.info(`nutritrack backend listening on :${env.PORT}`);
 });
@@ -33,10 +35,14 @@ async function shutdown(signal: string) {
   process.exit(0);
 }
 
-process.on("unhandledRejection", (reason) => logger.error({ err: reason }, "unhandled promise rejection"));
+process.on("unhandledRejection", (reason) => {
+  logger.error({ err: reason }, "unhandled promise rejection");
+  captureError(reason);
+});
 process.on("uncaughtException", (err) => {
   logger.fatal({ err }, "uncaught exception");
-  void shutdown("uncaughtException");
+  captureError(err);
+  void flushMonitoring().finally(() => void shutdown("uncaughtException"));
 });
 
 process.on("SIGTERM", () => void shutdown("SIGTERM"));
