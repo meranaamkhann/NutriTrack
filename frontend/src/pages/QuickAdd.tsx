@@ -77,7 +77,7 @@ export function QuickAdd() {
   return (
     <div>
       <PageHeader
-        title="Quick add"
+        title="Describe a meal"
         subtitle="Describe what you ate in plain language. You'll review every value before anything is saved — nothing here is logged automatically."
       />
       <Panel className="mb-6">

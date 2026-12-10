@@ -31,7 +31,8 @@ export const foodSourceEnum = pgEnum("food_source", ["SYSTEM", "USER", "IMPORTED
 export const verificationStatusEnum = pgEnum("verification_status", ["UNVERIFIED", "VERIFIED", "FLAGGED"]);
 export const servingUnitEnum = pgEnum("serving_unit", ["G", "ML", "PIECE", "CUP", "TBSP", "TSP", "OZ"]);
 export const mealTypeEnum = pgEnum("meal_type", ["BREAKFAST", "LUNCH", "DINNER", "SNACK", "CUSTOM"]);
-export const entrySourceEnum = pgEnum("entry_source", ["MANUAL", "AI_ESTIMATED"]);
+// QUICK: calories typed in directly, with no food behind them.
+export const entrySourceEnum = pgEnum("entry_source", ["MANUAL", "AI_ESTIMATED", "QUICK"]);
 export const exportStatusEnum = pgEnum("export_status", ["PENDING", "READY", "EXPIRED", "FAILED"]);
 export const exportFormatEnum = pgEnum("export_format", ["JSON", "CSV"]);
 export const verificationPurposeEnum = pgEnum("verification_purpose", ["EMAIL_VERIFY", "PASSWORD_RESET"]);

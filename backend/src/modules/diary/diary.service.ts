@@ -20,7 +20,7 @@ export interface DiaryEntry {
   fatG: number;
   meal: MealType;
   loggedAt: Date;
-  source: "MANUAL" | "AI_ESTIMATED";
+  source: "MANUAL" | "AI_ESTIMATED" | "QUICK";
 }
 
 function round2(value: number): number {

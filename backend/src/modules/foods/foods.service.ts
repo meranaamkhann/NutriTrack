@@ -1,4 +1,4 @@
-import { eq, and, or, isNull, ilike, desc, sql } from "drizzle-orm";
+import { eq, and, or, isNull, ilike, desc, sql, gte, inArray } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { foods, foodLogs, recipeIngredients } from "../../db/schema.js";
 import { AppError } from "../../utils/AppError.js";
@@ -94,4 +94,92 @@ export async function recentFoods(userId: string, limit = 10) {
     if (result.length >= limit) break;
   }
   return result;
+}
+
+type Meal = "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK";
+
+// What a new person sees before they have any history: ordinary, common choices
+// for each meal, in a typical portion. Matched by name against the starter
+// database; any that aren't there are simply left out.
+const STARTERS: Record<Meal, { name: string; quantity: number }[]> = {
+  BREAKFAST: [
+    { name: "Egg, whole, boiled", quantity: 2 },
+    { name: "Banana", quantity: 1 },
+    { name: "Oats, rolled, dry", quantity: 40 },
+    { name: "Idli", quantity: 2 },
+    { name: "Bread, whole wheat", quantity: 2 }
+  ],
+  LUNCH: [
+    { name: "Rice, white, cooked", quantity: 150 },
+    { name: "Roti / chapati, whole wheat", quantity: 2 },
+    { name: "Dal (lentils), cooked", quantity: 150 },
+    { name: "Chicken breast, cooked, skinless", quantity: 120 }
+  ],
+  DINNER: [
+    { name: "Roti / chapati, whole wheat", quantity: 2 },
+    { name: "Dal (lentils), cooked", quantity: 150 },
+    { name: "Paneer", quantity: 100 },
+    { name: "Rice, white, cooked", quantity: 150 }
+  ],
+  SNACK: [
+    { name: "Apple", quantity: 1 },
+    { name: "Almonds", quantity: 30 },
+    { name: "Banana", quantity: 1 },
+    { name: "Greek yogurt, plain, non-fat", quantity: 150 }
+  ]
+};
+
+export interface UsualFood {
+  food: typeof foods.$inferSelect;
+  quantity: number;
+  // "usual": you have logged it for this meal before. "starter": a common choice.
+  kind: "usual" | "starter";
+  uses: number;
+}
+
+// The foods someone logs most for a given meal, each with the amount they used
+// last time, so logging it again is one tap. Looks at the last 90 days. If there
+// isn't enough history, common starter choices fill the remaining places.
+export async function usualFoods(userId: string, meal: Meal, limit = 6): Promise<UsualFood[]> {
+  const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+  const rows = await db
+    .select({ food: foods, quantity: foodLogs.quantity, loggedAt: foodLogs.loggedAt })
+    .from(foodLogs)
+    .innerJoin(foods, eq(foodLogs.foodId, foods.id))
+    .where(
+      and(
+        eq(foodLogs.userId, userId),
+        eq(foodLogs.meal, meal),
+        gte(foodLogs.loggedAt, since),
+        or(isNull(foods.ownerId), eq(foods.ownerId, userId))
+      )
+    )
+    .orderBy(desc(foodLogs.loggedAt))
+    .limit(500);
+
+  const byFood = new Map<string, UsualFood & { last: number }>();
+  for (const r of rows) {
+    const existing = byFood.get(r.food.id);
+    if (existing) existing.uses += 1; // rows are newest first, so the first one seen holds the latest amount
+    else byFood.set(r.food.id, { food: r.food, quantity: Number(r.quantity), kind: "usual", uses: 1, last: r.loggedAt.getTime() });
+  }
+  const usual: UsualFood[] = [...byFood.values()]
+    .sort((a, b) => b.uses - a.uses || b.last - a.last)
+    .slice(0, limit)
+    .map(({ last: _last, ...rest }) => rest);
+
+  if (usual.length >= limit) return usual;
+
+  const names = STARTERS[meal].map((s) => s.name);
+  const starters = await db
+    .select()
+    .from(foods)
+    .where(and(isNull(foods.ownerId), inArray(foods.name, names)));
+  const have = new Set(usual.map((u) => u.food.id));
+  const filler: UsualFood[] = [];
+  for (const s of STARTERS[meal]) {
+    const food = starters.find((f) => f.name === s.name);
+    if (food && !have.has(food.id)) filler.push({ food, quantity: s.quantity, kind: "starter", uses: 0 });
+  }
+  return [...usual, ...filler].slice(0, limit);
 }

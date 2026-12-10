@@ -206,3 +206,59 @@ export async function copyDay(userId: string, input: { fromDate: string; toDate:
     return { copied, available: sourceFoods.length + sourceRecipes.length };
   });
 }
+
+export async function quickAddLog(
+  userId: string,
+  input: {
+    name?: string;
+    calories: number;
+    proteinG?: number;
+    carbG?: number;
+    fatG?: number;
+    meal: MealType;
+    customMealLabel?: string;
+    loggedAt: Date;
+    loggedDate?: string;
+  }
+) {
+  const name = input.name?.trim() || "Quick calories";
+  const idempotencyKey = createHash("sha256")
+    .update(`${userId}:quick:${name}:${input.calories}:${input.proteinG ?? 0}:${input.carbG ?? 0}:${input.fatG ?? 0}:${input.meal}:${input.loggedDate ?? ""}:${Math.floor(Date.now() / 5000)}`)
+    .digest("hex");
+  const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1);
+  const timezone = profile?.timezone ?? "UTC";
+  assertSnapshotsFit([input.calories, input.proteinG ?? 0, input.carbG ?? 0, input.fatG ?? 0]);
+
+  try {
+    const [created] = await db
+      .insert(foodLogs)
+      .values({
+        userId,
+        foodId: null,
+        foodNameSnapshot: name,
+        caloriesSnapshot: round2(input.calories),
+        proteinGSnapshot: round2(input.proteinG ?? 0),
+        carbGSnapshot: round2(input.carbG ?? 0),
+        fatGSnapshot: round2(input.fatG ?? 0),
+        servingUnitSnapshot: "PIECE",
+        quantity: 1,
+        meal: input.meal,
+        customMealLabel: input.customMealLabel,
+        loggedDate: input.loggedDate ? parseLocalDate(input.loggedDate) : localDateInTimezone(input.loggedAt, timezone),
+        loggedAt: input.loggedAt,
+        entrySource: "QUICK",
+        idempotencyKey
+      })
+      .returning();
+    return created;
+  } catch (err) {
+    if (!isUniqueViolation(err)) throw err;
+    const [existing] = await db
+      .select()
+      .from(foodLogs)
+      .where(and(eq(foodLogs.userId, userId), eq(foodLogs.idempotencyKey, idempotencyKey)))
+      .limit(1);
+    if (existing) return existing;
+    throw err;
+  }
+}

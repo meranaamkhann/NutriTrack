@@ -1,14 +1,19 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 
 type ToastKind = "success" | "error" | "info";
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
 interface Toast {
   id: number;
   kind: ToastKind;
   message: string;
+  action?: ToastAction;
 }
 
 interface ToastContextValue {
-  push: (kind: ToastKind, message: string) => void;
+  push: (kind: ToastKind, message: string, action?: ToastAction) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -17,13 +22,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(0);
 
-  const push = useCallback((kind: ToastKind, message: string) => {
-    const id = nextId.current++;
-    setToasts((prev) => [...prev, { id, kind, message }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
-  }, []);
+  const dismiss = useCallback((id: number) => setToasts((prev) => prev.filter((t) => t.id !== id)), []);
+
+  const push = useCallback(
+    (kind: ToastKind, message: string, action?: ToastAction) => {
+      const id = nextId.current++;
+      setToasts((prev) => [...prev, { id, kind, message, action }]);
+      // A message with an action stays long enough to actually press it.
+      setTimeout(() => dismiss(id), action ? 7000 : 4000);
+    },
+    [dismiss]
+  );
 
   return (
     <ToastContext.Provider value={{ push }}>
@@ -37,7 +46,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               t.kind === "success" ? "bg-pine-deep text-on-pine" : t.kind === "info" ? "bg-ink text-surface" : "bg-alert text-on-alert"
             }`}
           >
-            {t.message}
+            <span>{t.message}</span>
+            {t.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  t.action!.onClick();
+                  dismiss(t.id);
+                }}
+                className="ml-4 font-semibold underline underline-offset-4"
+              >
+                {t.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>

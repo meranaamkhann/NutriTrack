@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
+import { addDays, todayString } from "./dates";
 import type {
+  UsualFood,
   AccountInfo,
   AiParsedItem,
   DailyProgress,
@@ -62,6 +64,7 @@ function useInvalidateDiary() {
   const qc = useQueryClient();
   return () => {
     qc.invalidateQueries({ queryKey: ["diary"] });
+    qc.invalidateQueries({ queryKey: ["foods", "usual"] });
     qc.invalidateQueries({ queryKey: ["progress"] });
     qc.invalidateQueries({ queryKey: qk.recentFoods });
   };
@@ -364,4 +367,40 @@ export function useVerifyFood() {
       api.put<Food>(`/admin/foods/${id}/verify`, { status }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "foods"] })
   });
+}
+
+// ---- habits: usual foods, quick calories, undo -----------------------
+
+export const useUsualFoods = (meal: "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK", enabled = true) =>
+  useQuery({ queryKey: ["foods", "usual", meal] as const, enabled, queryFn: () => api.get<UsualFood[]>("/foods/usual", { meal }) });
+
+export function useQuickCalories() {
+  const done = useInvalidateDiary();
+  return useMutation({
+    mutationFn: (input: {
+      name?: string;
+      calories: number;
+      proteinG?: number;
+      carbG?: number;
+      fatG?: number;
+      meal: MealType;
+      loggedAt: string;
+      loggedDate: string;
+    }) => api.post<{ id: string }>("/logs/quick", input),
+    onSuccess: done
+  });
+}
+
+// Takes back an entry that was just added (the "Undo" on a one-tap log).
+export function useUndoLog() {
+  const done = useInvalidateDiary();
+  return useMutation({ mutationFn: (logId: string) => api.delete(`/logs/${logId}`), onSuccess: done });
+}
+
+// Days with something logged over the last 60 days, for the streak.
+export function useLoggedDays() {
+  const today = todayString();
+  const q = useProgress(addDays(today, -59), today);
+  const logged = new Set((q.data?.days ?? []).filter((d) => d.totals.calories > 0).map((d) => d.date));
+  return { logged, today, ready: q.isSuccess };
 }

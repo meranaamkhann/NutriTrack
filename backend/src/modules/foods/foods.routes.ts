@@ -4,6 +4,8 @@ import { validate } from "../../middleware/validate.js";
 import { createFoodSchema, updateFoodSchema, foodIdParamSchema, searchFoodsSchema } from "./foods.schemas.js";
 import * as ctrl from "./foods.controller.js";
 import { BARCODE_PATTERN, foodFromBarcode } from "./barcode.service.js";
+import { z } from "zod";
+import { usualFoods } from "./foods.service.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { AppError } from "../../utils/AppError.js";
 
@@ -13,6 +15,14 @@ foodsRouter.use(requireAuth);
 foodsRouter.get("/", validate(searchFoodsSchema), ctrl.searchFoods);
 foodsRouter.post("/", validate(createFoodSchema), ctrl.createFood);
 foodsRouter.get("/recent", ctrl.recentFoods);
+foodsRouter.get(
+  "/usual",
+  asyncHandler(async (req, res) => {
+    const meal = z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]).safeParse(req.query.meal);
+    if (!meal.success) throw new AppError("BAD_REQUEST", "Choose a meal: BREAKFAST, LUNCH, DINNER or SNACK");
+    res.status(200).json(await usualFoods(req.user!.id, meal.data));
+  })
+);
 foodsRouter.get(
   "/barcode/:code",
   asyncHandler(async (req, res) => {

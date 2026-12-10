@@ -83,8 +83,11 @@ test("logging out removes the account's data from the screen, and the next perso
   await expect(page).toHaveURL(/\/login/);
 
   await signUpAndSetUp(page, unique());
+  // "Banana" can legitimately appear as a starter suggestion, so check for
+  // diary *entries* instead: each one has its own Remove button.
   await expect(page.getByText("Nothing yet").first()).toBeVisible();
-  await expect(page.getByText("Banana")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Banana, 1 piece")).toHaveCount(0);
 });
 
 test("a wrong password is refused with a clear message", async ({ page }) => {
@@ -111,4 +114,36 @@ test("pages that use dates show the right day for this browser", async ({ page }
   });
   await page.getByRole("link", { name: "Weight", exact: true }).click();
   await expect(page.getByLabel("Date")).toHaveValue(today);
+});
+
+test("logging takes one tap: add a suggested food, undo it, then add calories without any food", async ({ page }) => {
+  await signUpAndSetUp(page, unique());
+
+  // The meal that fits the time of day is marked, and carries one-tap suggestions.
+  await expect(page.getByText("Now", { exact: true })).toBeVisible();
+  const suggestion = page.locator("button[aria-label*=', to ']").first();
+  await expect(suggestion).toBeVisible();
+
+  await suggestion.click();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+  await expect(page.getByText("kcal", { exact: false }).first()).toBeVisible();
+
+  // Undo puts the diary back exactly as it was.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Remaining")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove", exact: true })).toHaveCount(0);
+
+  // Calories without a food.
+  await page.getByRole("button", { name: "+ Add food" }).click();
+  await page.getByRole("tab", { name: "Quick calories" }).click();
+  await page.getByLabel("Calories", { exact: true }).fill("650");
+  await page.getByLabel("What was it? (optional)").fill("Office lunch");
+  await page.getByRole("button", { name: "Add calories" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByText("Office lunch")).toBeVisible();
+  await expect(page.getByText("Calories only")).toBeVisible();
+
+  // It counts toward the day, and survives a reload.
+  await page.reload();
+  await expect(page.getByText("Office lunch")).toBeVisible();
 });

@@ -4,6 +4,7 @@ import { formatAmount, kcal, unitLabel } from "../../lib/format";
 import { useUpdateEntry } from "../../lib/queries";
 import { useToast } from "../../lib/toast";
 import type { DiaryEntry } from "../../lib/types";
+import { FoodTile } from "../FoodTile";
 import { Badge, Input } from "../ui";
 
 export function EntryRow({ entry, onRemove }: { entry: DiaryEntry; onRemove: () => void }) {
@@ -58,14 +59,16 @@ export function EntryRow({ entry, onRemove }: { entry: DiaryEntry; onRemove: () 
 
   return (
     <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+      <FoodTile name={entry.name} />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-ink">
           <span>{entry.name}</span>
           {entry.kind === "RECIPE" && <Badge>Recipe</Badge>}
           {entry.source === "AI_ESTIMATED" && <Badge tone="warn">AI estimate</Badge>}
+          {entry.source === "QUICK" && <Badge>Calories only</Badge>}
         </p>
         <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-soft">
-          <span>{formatAmount(entry.amount, entry.unit)}</span>
+          {entry.source !== "QUICK" && <span>{formatAmount(entry.amount, entry.unit)}</span>}
           <span>Protein {Math.round(entry.proteinG)} g</span>
           <span>Carbs {Math.round(entry.carbG)} g</span>
           <span>Fat {Math.round(entry.fatG)} g</span>
@@ -73,9 +76,11 @@ export function EntryRow({ entry, onRemove }: { entry: DiaryEntry; onRemove: () 
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
         <span className="text-sm font-semibold text-ink">{kcal(entry.calories)} kcal</span>
-        <button onClick={() => setEditing(true)} className="text-xs font-medium text-ink underline underline-offset-2 hover:bg-wash">
-          Edit
-        </button>
+        {entry.source !== "QUICK" && (
+          <button onClick={() => setEditing(true)} className="text-xs font-medium text-ink underline underline-offset-2 hover:bg-wash">
+            Edit
+          </button>
+        )}
         <button onClick={onRemove} className="text-xs font-medium text-alert underline underline-offset-2 hover:bg-wash">
           Remove
         </button>

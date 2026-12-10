@@ -32,10 +32,10 @@ With no SMTP configured, verification and reset emails are printed in the backen
 ## Tests
 
 ```bash
-cd backend  && npm test        # 119 tests against a real Postgres (database nutritrack_test)
-cd frontend && npm test        # 62 tests
+cd backend  && npm test        # 124 tests against a real Postgres (database nutritrack_test)
+cd frontend && npm test        # 93 tests
 cd frontend && npm run lint && npx tsc -b
-cd e2e      && npx playwright test   # 6 browser journeys (needs the backend built and an e2e database; see e2e/playwright.config.ts)
+cd e2e      && npx playwright test   # 7 browser journeys (needs the backend built and an e2e database; see e2e/playwright.config.ts)
 ```
 
 ## How it's built
@@ -61,7 +61,15 @@ Two settings must match your setup or sign-in quietly breaks: `COOKIE_PATH` (`/a
 
 ## Changelog
 
-**Go-live release** (this version)
+**Daily-use release** (this version)
+- Logging takes one tap: each meal shows the foods you log most for it, with the amount you used last time (new people see common choices instead). Undo is on the confirmation.
+- The diary knows the time of day: the meal that fits now is marked and carries the suggestions; the other meals stay quiet.
+- Quick calories: log a number with no food behind it (shown as "Calories only"). The AI text feature is now called "Describe a meal" so the two don't share a name.
+- A quiet streak line (days in a row, days logged this week) that never warns about losing it, one short factual note about the day when there is something to say (and nothing when there isn't; it never tells anyone to eat more), and a first-days checklist that only ticks what was really done and retires itself after three days of use.
+- Food tiles in lists, so rows are recognisable at a glance.
+- Tests: 124 backend, 93 frontend, 7 end-to-end.
+
+**Go-live release**
 - Fixed: `.env.example` pointed at Postgres port 5432 while the dev `docker-compose.yml` publishes it on 5433, so a machine with its own Postgres installed (common on Windows) failed with "password authentication failed". Both now say 5433. Database error messages no longer print query parameters (email addresses, password hashes) into the logs.
 - New features: copy yesterday's meals (safe to press twice), water tracking, barcode lookup through Open Food Facts (typed, or with the camera where the browser supports it), an admin "Food review" screen, fiber on the nutrition label, "Verified" badges, an installable app with an offline notice, and search that ranks exact and short matches first.
 - Food database: `npm run db:import-usda` imports USDA FoodData Central (per 100 g, safe to repeat). Imported foods are marked verified; barcode foods stay unverified until an admin checks them.
@@ -95,7 +103,7 @@ Be clear-eyed about these before promoting the app:
 
 - **Docker images have never been built or run** in the environment these files were prepared in (no Docker was available there). The Dockerfiles, nginx config (syntax and live headers checked), compose file (syntax checked) and Caddy file are written to standard patterns but the first `docker compose up` on a real server is their first real test. Follow step 5 of `docs/DEPLOY.md` and expect to fix small things.
 - **Real email, real HTTPS and a real domain** have not been exercised.
-- **The Anthropic integration (Quick add)** and **Open Food Facts lookups** have never been run against the live services; the barcode logic is tested against simulated responses. The camera barcode scanner has not been tried on a real device.
+- **The Anthropic integration (Describe a meal)** and **Open Food Facts lookups** have never been run against the live services; the barcode logic is tested against simulated responses. The camera barcode scanner has not been tried on a real device.
 - **USDA import** is tested against a small sample in the real file format, not against the full download.
 - **Redis-backed rate limiting** has never been run against a real Redis.
 - Browser checks were done in Chromium only. No load test, accessibility audit or third-party security test has been done.

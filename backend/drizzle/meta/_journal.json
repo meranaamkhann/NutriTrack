@@ -43,6 +43,13 @@
       "when": 1796449871217,
       "tag": "0005_launch_features",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796624678857,
+      "tag": "0006_quick_entry_source",
+      "breakpoints": true
     }
   ]
 }

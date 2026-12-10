@@ -121,7 +121,7 @@ export function AppShell() {
           className="mt-8 flex items-center justify-center gap-2 rounded-xl bg-pine px-4 py-2.5 text-sm font-semibold text-on-pine transition-colors hover:bg-pine-deep"
         >
           <Icon name="zap" size={16} />
-          Quick add
+          Describe a meal
         </Link>
 
         <nav className="mt-6 flex flex-col gap-0.5" aria-label="Main">

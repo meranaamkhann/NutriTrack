@@ -5,13 +5,14 @@ import { formatAmount, kcal, unitLabel } from "../../lib/format";
 import { useAddFoodLog, useFoodSearch, useLogRecipe, useRecentFoods, useRecipes } from "../../lib/queries";
 import type { Food, MealType, Recipe } from "../../lib/types";
 import { BarcodeLookup } from "./BarcodeLookup";
+import { QuickCalories } from "./QuickCalories";
 import { Icon } from "../icons";
 import { NutritionLabel } from "../NutritionLabel";
 import { Sheet } from "../Sheet";
 import { Button, ErrorText, Field, Input, Select } from "../ui";
 import { MEALS, MEAL_LABELS } from "./meals";
 
-type Mode = "foods" | "recipes";
+type Mode = "foods" | "recipes" | "quick";
 
 export function AddPanel({
   date,
@@ -37,11 +38,16 @@ export function AddPanel({
         <button role="tab" aria-selected={mode === "recipes"} className={seg(mode === "recipes")} onClick={() => setMode("recipes")}>
           Recipes
         </button>
+        <button role="tab" aria-selected={mode === "quick"} className={seg(mode === "quick")} onClick={() => setMode("quick")}>
+          Quick calories
+        </button>
       </div>
       {mode === "foods" ? (
         <FoodAdder date={date} initialMeal={initialMeal} onDone={onDone} />
-      ) : (
+      ) : mode === "recipes" ? (
         <RecipeAdder date={date} initialMeal={initialMeal} onDone={onDone} />
+      ) : (
+        <QuickCalories date={date} initialMeal={initialMeal} onDone={onDone} />
       )}
     </Sheet>
   );

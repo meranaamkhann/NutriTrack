@@ -49,7 +49,7 @@ export function Terms() {
         <li>Don&rsquo;t put unlawful or abusive content in food names, recipes or notes.</li>
       </ul>
       <h2>AI features</h2>
-      <p>Quick add sends the text you type to an AI service to suggest foods and amounts. You review and can change every suggestion before anything is saved. Suggestions are estimates, not facts.</p>
+      <p>Describe a meal sends the text you type to an AI service to suggest foods and amounts. You review and can change every suggestion before anything is saved. Suggestions are estimates, not facts.</p>
       <h2>Availability and changes</h2>
       <p>We work to keep NutriTrack available but can&rsquo;t promise it will always be uninterrupted or error-free. We may change or end features, and we may suspend accounts that break these terms. We&rsquo;ll update this page when the terms change; continuing to use NutriTrack after a change means you accept it.</p>
       <h2>Liability</h2>
@@ -69,7 +69,7 @@ export function Privacy() {
         <li>Account: your email address and a securely hashed password (we never store the password itself).</li>
         <li>Profile: display name, sex, date of birth, height, activity level, goal and unit preferences, which are used to calculate your targets.</li>
         <li>Diary: foods, recipes and meals you log, and weight entries you add.</li>
-        <li>Quick add: the text you type and the suggestions returned, kept for up to 30 days.</li>
+        <li>Describe a meal: the text you type and the suggestions returned, kept for up to 30 days.</li>
         <li>Technical: your IP address and browser type for security, rate limiting and your list of signed-in devices.</li>
       </ul>
       <p>Some of this (such as weight, and the food you eat) can reveal information about your health. We use it only to provide the service to you.</p>
@@ -78,7 +78,7 @@ export function Privacy() {
       <h2>Who it&rsquo;s shared with</h2>
       <ul>
         <li>Hosting and email providers that run the service for us.</li>
-        <li>Quick add only: the text you type is sent to Anthropic, which provides the AI model, to produce suggestions. It is not sent unless you use Quick add.</li>
+        <li>Describe a meal only: the text you type is sent to Anthropic, which provides the AI model, to produce suggestions. It is not sent unless you use Describe a meal.</li>
         <li>Authorities, only where the law requires it.</li>
       </ul>
       <h2>Cookies</h2>

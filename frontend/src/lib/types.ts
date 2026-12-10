@@ -121,7 +121,7 @@ export interface DiaryEntry {
   fatG: number;
   meal: MealType;
   loggedAt: string;
-  source: "MANUAL" | "AI_ESTIMATED";
+  source: "MANUAL" | "AI_ESTIMATED" | "QUICK";
 }
 
 export interface DiaryGoal {
@@ -154,4 +154,11 @@ export interface SessionInfo {
   ip: string | null;
   lastActiveAt: string;
   current: boolean;
+}
+
+export interface UsualFood {
+  food: Food;
+  quantity: number;
+  kind: "usual" | "starter";
+  uses: number;
 }

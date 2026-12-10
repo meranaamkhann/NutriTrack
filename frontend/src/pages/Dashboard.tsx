@@ -3,13 +3,17 @@ import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../lib/api";
 import { addDays, formatLongDate, greeting, todayString } from "../lib/dates";
-import { qk, useCopyDay, useDeleteEntry, useDiary, useProfile } from "../lib/queries";
+import { qk, useCopyDay, useDeleteEntry, useDiary, useLoggedDays, useProfile, useWater } from "../lib/queries";
 import { useToast } from "../lib/toast";
 import type { Diary, DiaryEntry, MealType } from "../lib/types";
 import { Button, ErrorText } from "../components/ui";
 import { DateNav } from "../components/DateNav";
 import { WeekStrip } from "../components/WeekStrip";
 import { WaterCard } from "../components/WaterCard";
+import { GettingStarted } from "../components/GettingStarted";
+import { InsightCard } from "../components/InsightCard";
+import { StreakNote } from "../components/StreakNote";
+import { insightFor, mealForHour } from "../lib/habits";
 import { SummaryHero } from "../components/SummaryHero";
 import { Skeleton } from "../components/Skeleton";
 import { AddPanel } from "../components/diary/AddPanel";
@@ -19,6 +23,8 @@ import { MEALS, defaultMealForNow } from "../components/diary/meals";
 export function Dashboard() {
   const { push } = useToast();
   const copyDay = useCopyDay();
+  const loggedDays = useLoggedDays();
+  const waterToday = useWater(todayString());
   const qc = useQueryClient();
   const [date, setDate] = useState(todayString());
   const [adding, setAdding] = useState<{ meal: MealType; n: number } | null>(null);
@@ -29,6 +35,9 @@ export function Dashboard() {
 
   const entries = diaryQuery.data?.entries ?? [];
   const goal = diaryQuery.data?.goal ?? null;
+  const isTodayView = date === todayString();
+  // The meal that fits the time of day, only when looking at today.
+  const nowMeal = isTodayView ? mealForHour(new Date().getHours() + new Date().getMinutes() / 60) : null;
   const totals = entries.reduce(
     (acc, e) => ({
       calories: acc.calories + e.calories,
@@ -80,6 +89,16 @@ export function Dashboard() {
     );
   }
 
+  const insight =
+    isTodayView && goal
+      ? insightFor({
+          hour: new Date().getHours(),
+          entryCount: entries.length,
+          totals,
+          goal: { calorieTarget: goal.calorieTarget, proteinGTarget: goal.proteinGTarget ?? 0 }
+        })
+      : null;
+
   return (
     <div>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
@@ -88,6 +107,7 @@ export function Dashboard() {
             {isToday ? `${greeting()}${name ? `, ${name}` : ""}` : formatLongDate(date)}
           </h1>
           <p className="mt-1 text-sm text-ink-soft">{isToday ? formatLongDate(date) : "Viewing a past day. You can still add or edit entries."}</p>
+          {isToday && <StreakNote />}
         </div>
         <DateNav
           date={date}
@@ -108,7 +128,20 @@ export function Dashboard() {
 
       {diaryQuery.isError && <ErrorText>Couldn't load this day. Check your connection and try again.</ErrorText>}
 
+      {isToday && !diaryQuery.isLoading && (
+        <GettingStarted
+          hasTarget={!!goal}
+          hasLogged={entries.length > 0 || loggedDays.logged.size > 0}
+          hasWater={(waterToday.data?.ml ?? 0) > 0}
+          hasSecondDay={loggedDays.logged.size >= 2}
+          daysLogged={loggedDays.logged.size}
+          onLogFood={() => openAdd(nowMeal ?? defaultMealForNow())}
+        />
+      )}
+
       {diaryQuery.isLoading ? <Skeleton className="h-72 w-full rounded-[1.75rem]" /> : <SummaryHero totals={totals} goal={goal} />}
+
+      {insight && <InsightCard insight={insight} />}
 
       <WaterCard date={date} />
 
@@ -119,7 +152,7 @@ export function Dashboard() {
             {copyDay.isPending ? "Copying…" : date === todayString() ? "Copy yesterday" : "Copy previous day"}
           </Button>
           <Link to="/quick-add" className="md:hidden">
-            <Button variant="secondary">Quick add</Button>
+            <Button variant="secondary">Describe a meal</Button>
           </Link>
           <Button onClick={() => openAdd(defaultMealForNow())}>+ Add food</Button>
         </div>
@@ -150,6 +183,8 @@ export function Dashboard() {
             <MealSection
               key={meal}
               meal={meal}
+              date={date}
+              isNow={nowMeal === meal}
               entries={entries.filter((e) => e.meal === meal)}
               onAdd={openAdd}
               onRemove={removeEntry}
@@ -160,6 +195,7 @@ export function Dashboard() {
           {entries.some((e) => e.meal === "CUSTOM") && (
             <MealSection
               meal="CUSTOM"
+              date={date}
               entries={entries.filter((e) => e.meal === "CUSTOM")}
               onAdd={openAdd}
               onRemove={removeEntry}

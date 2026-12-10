@@ -37,6 +37,22 @@ export const listLogsSchema = z.object({
   })
 });
 
+// "Quick add": log a number of calories without finding a food first. Saved
+// as a normal diary entry (with no linked food), so it counts everywhere.
+export const quickLogSchema = z.object({
+  body: z.object({
+    name: z.string().trim().min(1).max(100).optional(),
+    calories: z.number().positive().max(5000),
+    proteinG: z.number().min(0).max(500).optional(),
+    carbG: z.number().min(0).max(1000).optional(),
+    fatG: z.number().min(0).max(500).optional(),
+    meal: z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK", "CUSTOM"]),
+    customMealLabel: z.string().trim().max(60).optional(),
+    loggedAt: instantNotFarFuture,
+    loggedDate: loggableDateString.optional()
+  })
+});
+
 // Copy everything logged on one day onto another (usually "yesterday" onto
 // "today"), optionally for a single meal.
 export const copyDaySchema = z.object({

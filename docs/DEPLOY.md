@@ -48,7 +48,7 @@ Edit `.env` and fill in every value:
 | `JWT_ACCESS_SECRET` | The new secret from step 0 |
 | `SMTP_*` | From step 2 |
 | `CONTACT_EMAIL` | Shown on the Terms and Privacy pages |
-| `ANTHROPIC_API_KEY` | Optional. Without it, Quick add shows "isn't available right now" |
+| `ANTHROPIC_API_KEY` | Optional. Without it, Describe a meal shows "isn't available right now" |
 | `SENTRY_DSN` | Optional. Error alerts (step 7) |
 
 ## 4. Start it
